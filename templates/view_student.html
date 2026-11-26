@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} – Student AI{% endblock %}
+{% block page_title %}Student: {{ name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5 class="mb-0 fw-bold"><i class="bi bi-person-badge me-2 text-primary"></i>{{ name }} <small class="text-muted">(ID: {{ sid }})</small></h5>
+    <div class="small text-muted mt-1">
+      {% if details.department %}<span class="me-3"><i class="bi bi-building me-1"></i>{{ details.department }}</span>{% endif %}
+      {% if details.semester %}<span class="me-3"><i class="bi bi-calendar3 me-1"></i>Semester: {{ details.semester }}</span>{% endif %}
+      {% if details.email %}<span class="me-3"><i class="bi bi-envelope me-1"></i>{{ details.email }}</span>{% endif %}
+      {% if details.phone %}<span><i class="bi bi-telephone me-1"></i>{{ details.phone }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/students/{{ sid }}/edit" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit Details</a>
+    <a href="/students" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for s in subjects %}
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-primary text-white">
+        <strong>{{ s.Subject }}</strong>
+        <span class="badge bg-light text-dark ms-2">{{ s.Data_Source }}</span>
+      </div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <tr><td class="text-muted">Attendance</td><td><strong>{{ s.Attendance }}%</strong></td></tr>
+          <tr><td class="text-muted">Quiz</td><td>{{ s.Quiz_Marks }} / {{ s.Quiz_Max }}</td></tr>
+          <tr><td class="text-muted">Assignment</td><td>{{ s.Assignment_Marks }} / {{ s.Assignment_Max }}</td></tr>
+          <tr><td class="text-muted">Previous Exam</td><td>{{ s.Previous_Exam_Marks }} / {{ s.Previous_Exam_Max }}</td></tr>
+          <tr><td class="text-muted">Midterm</td><td>{{ s.Midterm_Marks }} / {{ s.Midterm_Max }}</td></tr>
+          <tr><td class="text-muted">Assignments Completed</td><td>{{ s.Assignments_Completed }}/10</td></tr>
+          <tr><td class="text-muted">Final Exam</td><td><strong>{{ s.Final_Exam_Marks }} / {{ s.Final_Exam_Max }}</strong></td></tr>
+        </table>
+        <div class="mt-2">
+          <a href="/prediction?sid={{ sid }}&subject={{ s.Subject }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-graph-up-arrow me-1"></i>Predict Performance
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

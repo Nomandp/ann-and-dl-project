@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Reports – Student AI{% endblock %}
+{% block page_title %}Reports & Export{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-file-earmark-spreadsheet me-2 text-success"></i>CSV Report
+      </div>
+      <div class="card-body">
+        <p class="text-muted">Export the full student dataset as a CSV file (all columns).</p>
+        <a href="/api/reports/csv" class="btn btn-success"><i class="bi bi-download me-1"></i>Download CSV</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF Report
+      </div>
+      <div class="card-body">
+        <p class="text-muted">Export a formatted PDF containing model evaluation and student summary.</p>
+        <a href="/api/reports/pdf" class="btn btn-danger"><i class="bi bi-download me-1"></i>Download PDF</a>
+      </div>
+    </div>
+  </div>
+
+  {% if metrics %}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-cpu me-2 text-primary"></i>Model Evaluation Summary
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <h6 class="text-primary">ANN Performance</h6>
+            <table class="table table-bordered table-sm">
+              <tr><td>MAE</td><td><strong>{{ metrics.ann.mae }}</strong></td></tr>
+              <tr><td>MSE</td><td><strong>{{ metrics.ann.mse }}</strong></td></tr>
+              <tr><td>R²</td><td><strong>{{ metrics.ann.r2 }}</strong></td></tr>
+            </table>
+          </div>
+          <div class="col-md-6">
+            <h6 class="text-secondary">Baseline (Linear Regression)</h6>
+            <table class="table table-bordered table-sm">
+              <tr><td>MAE</td><td><strong>{{ metrics.baseline_lr.mae }}</strong></td></tr>
+              <tr><td>MSE</td><td><strong>{{ metrics.baseline_lr.mse }}</strong></td></tr>
+              <tr><td>R²</td><td><strong>{{ metrics.baseline_lr.r2 }}</strong></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="alert alert-info mt-2 small">
+          <strong>Trained:</strong> {{ metrics.trained_at }} |
+          <strong>Train samples:</strong> {{ metrics.train_samples }} |
+          <strong>Test samples:</strong> {{ metrics.test_samples }} |
+          <strong>Parameters:</strong> {{ metrics.architecture.total_params }}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="alert alert-warning">Model not yet initialized. <a href="/settings">Initialize it in Settings</a> to see evaluation results.</div>
+  </div>
+  {% endif %}
+
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-people me-2 text-primary"></i>Students ({{ students|length }})
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-primary">
+            <tr><th>ID</th><th>Name</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr>
+              <td>{{ s.id }}</td>
+              <td>{{ s.name }}</td>
+              <td>
+                <a href="/students/{{ s.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                <a href="/prediction?sid={{ s.id }}" class="btn btn-sm btn-outline-success">Predict</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted">No students yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

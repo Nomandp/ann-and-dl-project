@@ -1,0 +1,74 @@
+/* ── Layout ─────────────────────────────────────────── */
+#wrapper { min-height: 100vh; }
+
+#sidebar {
+  width: 240px;
+  min-width: 240px;
+  min-height: 100vh;
+  transition: width 0.25s ease;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+#sidebar.collapsed {
+  width: 60px;
+  min-width: 60px;
+}
+#sidebar.collapsed .sidebar-header h5 small,
+#sidebar.collapsed .sidebar-header small,
+#sidebar.collapsed .nav-link span:not(.bi) {
+  display: none;
+}
+#sidebar.collapsed .nav-link {
+  justify-content: center;
+  padding: 0.6rem;
+}
+#sidebar.collapsed .nav-link .bi { margin: 0 !important; }
+
+#page-content { min-width: 0; overflow-x: hidden; }
+
+/* ── Sidebar links ─────────────────────────────────── */
+.sidebar-link {
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 2px;
+  font-size: 0.9rem;
+  transition: background 0.15s;
+}
+.sidebar-link:hover, .sidebar-link.active {
+  background: rgba(255,255,255,0.18) !important;
+  font-weight: 600;
+}
+
+/* ── Stat cards ────────────────────────────────────── */
+.stat-card { transition: transform 0.15s; }
+.stat-card:hover { transform: translateY(-3px); }
+.stat-icon { font-size: 1rem; }
+
+/* ── Quick cards ───────────────────────────────────── */
+.quick-card { transition: transform 0.15s, box-shadow 0.15s; }
+.quick-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; }
+
+/* ── Architecture boxes ───────────────────────────── */
+.arch-box { font-size: 0.85rem; text-align: center; min-width: 90px; }
+.arch-arrow { font-size: 1.5rem; color: #adb5bd; }
+
+/* ── Tables ────────────────────────────────────────── */
+.table th { font-weight: 600; font-size: 0.85rem; }
+.table td { font-size: 0.875rem; vertical-align: middle; }
+
+/* ── Scrollable body ───────────────────────────────── */
+body { background: #f4f7fb; }
+
+/* ── Card header ───────────────────────────────────── */
+.card-header { font-size: 0.95rem; }
+
+/* ── Responsive ─────────────────────────────────────── */
+@media (max-width: 768px) {
+  #sidebar { width: 60px; min-width: 60px; }
+  #sidebar .sidebar-header h5, #sidebar .sidebar-header small { display: none; }
+  #sidebar .nav-link { justify-content: center; }
+  #sidebar .nav-link .bi { margin: 0 !important; }
+}

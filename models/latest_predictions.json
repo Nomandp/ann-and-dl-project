@@ -1,0 +1,22 @@
+[
+  {
+    "student_name": "Student_003",
+    "subject": "Mathematics",
+    "predicted_final_marks": 70.8,
+    "final_exam_max": 100.0,
+    "expected_total_pct": 71.44,
+    "grade": "B",
+    "risk": "Low",
+    "timestamp": "2026-11-26 19:58:36"
+  },
+  {
+    "student_name": "Manual Entry",
+    "subject": "Mathematics",
+    "predicted_final_marks": 70.8,
+    "final_exam_max": 100.0,
+    "expected_total_pct": 71.44,
+    "grade": "B",
+    "risk": "Low",
+    "timestamp": "2026-11-26 00:03:26"
+  }
+]

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}About – EduPredict AI{% endblock %}
+{% block page_title %}About EduPredict AI{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-primary text-white fw-bold">
+        <i class="bi bi-mortarboard-fill me-2"></i>About the Platform
+      </div>
+      <div class="card-body">
+        <p><strong>EduPredict AI</strong> is an intelligent academic analytics and student performance prediction platform. It helps educators and institutions identify at-risk students early, track subject-wise progress, and generate actionable academic reports.</p>
+        <h6 class="fw-bold mt-3">How It Works</h6>
+        <ol class="mb-0">
+          <li><strong>Standardized Scoring:</strong> All quiz, assignment, previous exam, and midterm marks are normalized to percentages so subjects with different maximum marks are evaluated fairly.</li>
+          <li><strong>AI Prediction Engine:</strong> A trained neural network analyzes 6 key academic indicators (Attendance, Quiz %, Assignment %, Previous Exam %, Midterm %, and Assignments Completed) to forecast final exam performance.</li>
+          <li><strong>Early Risk Detection:</strong> Students with predicted scores below 40% or attendance below {{ att_threshold }}% are flagged automatically for timely intervention.</li>
+          <li><strong>Actionable Reports:</strong> Export comprehensive student records and evaluation summaries to CSV or PDF.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-question-circle me-2 text-primary"></i>Frequently Asked Questions
+      </div>
+      <div class="card-body">
+        <p class="mb-2"><strong>Can I upload my own institution's student data?</strong><br/>
+        <span class="text-muted small">Yes. Go to the Students page and use the CSV Upload button or add students individually.</span></p>
+        <p class="mb-0"><strong>Is a prediction a guaranteed final grade?</strong><br/>
+        <span class="text-muted small">No. Predictions are statistical estimates based on past academic performance and attendance, intended to guide academic support.</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-award me-2 text-primary"></i>Grading Scale
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Grade</th><th>Score</th><th>Category</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge bg-success">A</span></td><td>≥ {{ grades.A }}%</td><td>Excellent</td></tr>
+            <tr><td><span class="badge bg-primary">B</span></td><td>≥ {{ grades.B }}%</td><td>Good</td></tr>
+            <tr><td><span class="badge bg-info">C</span></td><td>≥ {{ grades.C }}%</td><td>Average</td></tr>
+            <tr><td><span class="badge bg-warning text-dark">D</span></td><td>≥ {{ grades.D }}%</td><td>Below Average</td></tr>
+            <tr><td><span class="badge bg-danger">F</span></td><td>&lt; {{ grades.D }}%</td><td>At Risk</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-sliders me-2 text-primary"></i>Expected Total Formula
+      </div>
+      <div class="card-body small">
+        <ul class="list-unstyled mb-0">
+          <li>Midterm: <strong>{{ (weights.Midterm * 100)|int }}%</strong></li>
+          <li>Quiz: <strong>{{ (weights.Quiz * 100)|int }}%</strong></li>
+          <li>Assignment: <strong>{{ (weights.Assignment * 100)|int }}%</strong></li>
+          <li>Predicted Final: <strong>{{ (weights.Final_Exam * 100)|int }}%</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

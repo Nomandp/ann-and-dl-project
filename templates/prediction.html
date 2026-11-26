@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Prediction – Student AI{% endblock %}
+{% block page_title %}Performance Prediction{% endblock %}
+
+{% block content %}
+
+{% if not trained %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <strong>Model not ready.</strong> Please <a href="/settings" class="alert-link">initialize the prediction model in Settings</a>.
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- Form -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-sliders me-2 text-primary"></i>Input Features
+      </div>
+      <div class="card-body">
+        <!-- Student selector -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Student (optional – auto-fills form)</label>
+          <select id="studentSelect" class="form-select form-select-sm">
+            <option value="">-- Manual entry --</option>
+            {% for s in students %}
+            <option value="{{ s.id }}">{{ s.id }} – {{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3" id="subjectSelectDiv" style="display:none;">
+          <label class="form-label small fw-semibold">Select Subject</label>
+          <select id="subjectSelect" class="form-select form-select-sm">
+            {% for s in students %}
+              {% for subj in s.subjects %}
+              <option value="{{ subj }}" data-sid="{{ s.id }}">{{ subj }}</option>
+              {% endfor %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <hr/>
+
+        <!-- Manual inputs -->
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label small">Subject Label</label>
+            <input type="text" id="f_subject" class="form-control form-control-sm" value="Mathematics"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label small">Attendance %</label>
+            <input type="number" id="f_attendance" class="form-control form-control-sm" min="0" max="100" step="0.1" value="80"/>
+          </div>
+          <div class="col-6"><label class="form-label small">Quiz Obtained</label>
+            <input type="number" id="f_quiz_marks" class="form-control form-control-sm" value="14" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Quiz Max</label>
+            <input type="number" id="f_quiz_max" class="form-control form-control-sm" value="20" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Assignment Obtained</label>
+            <input type="number" id="f_assign_marks" class="form-control form-control-sm" value="16" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Assignment Max</label>
+            <input type="number" id="f_assign_max" class="form-control form-control-sm" value="20" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Previous Exam Obtained</label>
+            <input type="number" id="f_prev_marks" class="form-control form-control-sm" value="70" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Previous Exam Max</label>
+            <input type="number" id="f_prev_max" class="form-control form-control-sm" value="100" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Midterm Obtained</label>
+            <input type="number" id="f_mid_marks" class="form-control form-control-sm" value="35" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Midterm Max</label>
+            <input type="number" id="f_mid_max" class="form-control form-control-sm" value="50" step="0.1"/></div>
+          <div class="col-6"><label class="form-label small">Assignments Completed (0-10)</label>
+            <input type="number" id="f_assigns_completed" class="form-control form-control-sm" min="0" max="10" value="8"/></div>
+          <div class="col-6"><label class="form-label small">Final Exam Max</label>
+            <input type="number" id="f_final_max" class="form-control form-control-sm" value="100" step="0.1"/></div>
+        </div>
+
+        <button class="btn btn-primary w-100 mt-3" onclick="runPrediction()" {% if not trained %}disabled{% endif %}>
+          <i class="bi bi-graph-up-arrow me-2"></i>Run ANN Prediction
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="col-lg-7">
+    <div id="resultArea" style="display:none;">
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <div class="row text-center g-3" id="resultCards"></div>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">
+          <i class="bi bi-bar-chart me-2 text-primary"></i>Feature Contributions
+        </div>
+        <div class="card-body"><canvas id="contribChart" height="180"></canvas></div>
+      </div>
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">
+          <i class="bi bi-lightbulb me-2 text-warning"></i>Areas to Improve
+        </div>
+        <div class="card-body" id="improvementList"></div>
+      </div>
+      <div class="alert alert-secondary small" id="disclaimerBox"></div>
+    </div>
+    <div id="loadingBox" style="display:none;" class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Running ANN prediction…</div>
+    </div>
+    <div id="errorBox" style="display:none;" class="alert alert-danger"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let contribChartObj = null;
+
+// Student selector logic
+document.getElementById('studentSelect').addEventListener('change', function() {
+  const sid = this.value;
+  const subjDiv = document.getElementById('subjectSelectDiv');
+  if (!sid) { subjDiv.style.display='none'; return; }
+  subjDiv.style.display='block';
+  // Filter subject options
+  const opts = document.querySelectorAll('#subjectSelect option');
+  opts.forEach(o => o.style.display = (o.dataset.sid == sid) ? '' : 'none');
+  // Auto-select first visible
+  const first = [...opts].find(o => o.dataset.sid == sid);
+  if (first) { document.getElementById('subjectSelect').value = first.value; autoFill(sid, first.value); }
+});
+
+document.getElementById('subjectSelect').addEventListener('change', function() {
+  const sid = document.getElementById('studentSelect').value;
+  if (sid) autoFill(sid, this.value);
+});
+
+function autoFill(sid, subject) {
+  fetch(`/api/student/${sid}/subject/${encodeURIComponent(subject)}`)
+    .then(r=>r.json()).then(d=>{
+      if (d.error) return;
+      document.getElementById('f_subject').value           = d.Subject ?? subject;
+      document.getElementById('f_attendance').value        = d.Attendance ?? 80;
+      document.getElementById('f_quiz_marks').value        = d.Quiz_Marks ?? 0;
+      document.getElementById('f_quiz_max').value          = d.Quiz_Max ?? 20;
+      document.getElementById('f_assign_marks').value      = d.Assignment_Marks ?? 0;
+      document.getElementById('f_assign_max').value        = d.Assignment_Max ?? 20;
+      document.getElementById('f_prev_marks').value        = d.Previous_Exam_Marks ?? 0;
+      document.getElementById('f_prev_max').value          = d.Previous_Exam_Max ?? 100;
+      document.getElementById('f_mid_marks').value         = d.Midterm_Marks ?? 0;
+      document.getElementById('f_mid_max').value           = d.Midterm_Max ?? 50;
+      document.getElementById('f_assigns_completed').value = d.Assignments_Completed ?? 0;
+      document.getElementById('f_final_max').value         = d.Final_Exam_Max ?? 100;
+    });
+}
+
+// Auto-select from URL query params (?sid=...&subject=...)
+(function initFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const sid = params.get('sid');
+  const subj = params.get('subject');
+  if (!sid) return;
+  const sel = document.getElementById('studentSelect');
+  sel.value = sid;
+  if (!sel.value) return;
+  document.getElementById('subjectSelectDiv').style.display = 'block';
+  const opts = document.querySelectorAll('#subjectSelect option');
+  opts.forEach(o => o.style.display = (o.dataset.sid == sid) ? '' : 'none');
+  const match = [...opts].find(o => o.dataset.sid == sid && (!subj || o.value === subj));
+  if (match) {
+    document.getElementById('subjectSelect').value = match.value;
+    autoFill(sid, match.value);
+  }
+})();
+
+function runPrediction() {
+  document.getElementById('resultArea').style.display='none';
+  document.getElementById('errorBox').style.display='none';
+  document.getElementById('loadingBox').style.display='block';
+
+  const stuSel = document.getElementById('studentSelect');
+  const selectedText = stuSel.value ? stuSel.options[stuSel.selectedIndex].text.split(' – ').slice(1).join(' – ') : '';
+
+  const payload = {
+    student_name:          selectedText || 'Manual Entry',
+    subject:               document.getElementById('f_subject').value,
+    attendance:            parseFloat(document.getElementById('f_attendance').value),
+    quiz_marks:            parseFloat(document.getElementById('f_quiz_marks').value),
+    quiz_max:              parseFloat(document.getElementById('f_quiz_max').value),
+    assignment_marks:      parseFloat(document.getElementById('f_assign_marks').value),
+    assignment_max:        parseFloat(document.getElementById('f_assign_max').value),
+    previous_exam_marks:   parseFloat(document.getElementById('f_prev_marks').value),
+    previous_exam_max:     parseFloat(document.getElementById('f_prev_max').value),
+    midterm_marks:         parseFloat(document.getElementById('f_mid_marks').value),
+    midterm_max:           parseFloat(document.getElementById('f_mid_max').value),
+    assignments_completed: parseInt(document.getElementById('f_assigns_completed').value),
+    final_exam_max:        parseFloat(document.getElementById('f_final_max').value),
+  };
+
+  fetch('/api/predict', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    document.getElementById('loadingBox').style.display='none';
+    if (!d.success) {
+      document.getElementById('errorBox').innerHTML = '<strong>Errors:</strong><ul>' +
+        d.errors.map(e=>`<li>${e}</li>`).join('') + '</ul>';
+      document.getElementById('errorBox').style.display='block';
+      return;
+    }
+    renderResult(d);
+  })
+  .catch(e=>{
+    document.getElementById('loadingBox').style.display='none';
+    document.getElementById('errorBox').textContent='Error: '+e;
+    document.getElementById('errorBox').style.display='block';
+  });
+}
+
+function renderResult(d) {
+  const riskColor = {Low:'success', Medium:'warning', High:'danger'};
+  const catColor  = {Excellent:'success', Good:'primary', Average:'warning', 'Below Average':'orange', 'At Risk':'danger'};
+  const gradeColor= {A:'success', B:'primary', C:'info', D:'warning', F:'danger'};
+
+  document.getElementById('resultCards').innerHTML = `
+    <div class="col-6 col-md-3">
+      <div class="card border-0 bg-primary bg-opacity-10">
+        <div class="card-body py-2">
+          <div class="fs-3 fw-bold text-primary">${d.predicted_final_marks}</div>
+          <div class="small text-muted">Predicted Final<br/>/ ${d.final_exam_max}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 bg-success bg-opacity-10">
+        <div class="card-body py-2">
+          <div class="fs-3 fw-bold text-success">${d.expected_total_pct}%</div>
+          <div class="small text-muted">Expected Total</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 bg-info bg-opacity-10">
+        <div class="card-body py-2">
+          <div class="fs-3 fw-bold text-info">${d.grade}</div>
+          <div class="small text-muted">Grade</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 bg-${riskColor[d.risk.level] || 'secondary'} bg-opacity-10">
+        <div class="card-body py-2">
+          <div class="fs-5 fw-bold text-${riskColor[d.risk.level]}">${d.risk.level} Risk</div>
+          <div class="small text-muted">${d.category}</div>
+          ${d.risk.low_attendance_flag ? '<div class="badge bg-warning text-dark mt-1">Low Attendance!</div>' : ''}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Contrib chart
+  const labels = Object.keys(d.contributions);
+  const vals   = Object.values(d.contributions);
+  if (contribChartObj) contribChartObj.destroy();
+  contribChartObj = new Chart(document.getElementById('contribChart'), {
+    type: 'horizontalBar' in Chart.defaults ? 'horizontalBar' : 'bar',
+    data: {
+      labels,
+      datasets: [{label: 'Value', data: vals, backgroundColor: 'rgba(13,110,253,0.65)', borderRadius:4}]
+    },
+    options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{min:0,max:100}} }
+  });
+
+  // Improvement areas
+  document.getElementById('improvementList').innerHTML =
+    '<ul class="mb-0">' + d.improvement_areas.map(i=>`<li>${i}</li>`).join('') + '</ul>';
+
+  // Weight explanation
+  const wt = d.weight_config;
+  document.getElementById('disclaimerBox').innerHTML =
+    `<strong>Expected Total Formula:</strong> Midterm (${wt.Midterm*100}%) + Quiz (${wt.Quiz*100}%) + Assignment (${wt.Assignment*100}%) + Predicted Final (${wt.Final_Exam*100}%)<br/>
+     <span class="text-muted">${d.disclaimer}</span>`;
+
+  document.getElementById('resultArea').style.display='block';
+}
+</script>
+{% endblock %}

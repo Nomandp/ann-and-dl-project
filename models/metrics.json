@@ -1,0 +1,200 @@
+{
+  "ann": {
+    "mae": 5.8188,
+    "mse": 104.0631,
+    "r2": 0.6567,
+    "final_loss": 82.6241,
+    "final_val_loss": 101.9732
+  },
+  "baseline_lr": {
+    "mae": 6.4286,
+    "mse": 121.1229,
+    "r2": 0.6005
+  },
+  "architecture": {
+    "hidden_layers": [
+      [
+        64,
+        "relu"
+      ],
+      [
+        32,
+        "relu"
+      ]
+    ],
+    "dropout": 0.0,
+    "optimizer": "adam",
+    "learning_rate": 0.001,
+    "epochs_trained": 100,
+    "epochs_config": 100,
+    "batch_size": 32,
+    "iterations_per_epoch": 23,
+    "total_params": 2561,
+    "trainable_params": 2561
+  },
+  "actual_vs_pred": [
+    {
+      "actual": 55.0,
+      "predicted": 49.45
+    },
+    {
+      "actual": 40.0,
+      "predicted": 47.14
+    },
+    {
+      "actual": 65.0,
+      "predicted": 67.68
+    },
+    {
+      "actual": 55.0,
+      "predicted": 55.35
+    },
+    {
+      "actual": 60.0,
+      "predicted": 62.49
+    },
+    {
+      "actual": 55.0,
+      "predicted": 61.91
+    },
+    {
+      "actual": 100.0,
+      "predicted": 62.77
+    },
+    {
+      "actual": 55.0,
+      "predicted": 55.98
+    },
+    {
+      "actual": 75.0,
+      "predicted": 71.97
+    },
+    {
+      "actual": 65.0,
+      "predicted": 66.48
+    },
+    {
+      "actual": 80.0,
+      "predicted": 78.23
+    },
+    {
+      "actual": 100.0,
+      "predicted": 59.66
+    },
+    {
+      "actual": 35.0,
+      "predicted": 36.27
+    },
+    {
+      "actual": 50.0,
+      "predicted": 52.98
+    },
+    {
+      "actual": 40.0,
+      "predicted": 51.45
+    },
+    {
+      "actual": 60.0,
+      "predicted": 63.17
+    },
+    {
+      "actual": 100.0,
+      "predicted": 54.87
+    },
+    {
+      "actual": 80.0,
+      "predicted": 82.6
+    },
+    {
+      "actual": 55.0,
+      "predicted": 59.12
+    },
+    {
+      "actual": 70.0,
+      "predicted": 59.83
+    },
+    {
+      "actual": 50.0,
+      "predicted": 46.68
+    },
+    {
+      "actual": 85.0,
+      "predicted": 83.1
+    },
+    {
+      "actual": 55.0,
+      "predicted": 57.62
+    },
+    {
+      "actual": 100.0,
+      "predicted": 99.53
+    },
+    {
+      "actual": 75.0,
+      "predicted": 78.54
+    },
+    {
+      "actual": 55.0,
+      "predicted": 57.39
+    },
+    {
+      "actual": 85.0,
+      "predicted": 91.12
+    },
+    {
+      "actual": 75.0,
+      "predicted": 81.76
+    },
+    {
+      "actual": 60.0,
+      "predicted": 57.99
+    },
+    {
+      "actual": 45.0,
+      "predicted": 55.75
+    },
+    {
+      "actual": 55.0,
+      "predicted": 51.36
+    },
+    {
+      "actual": 50.0,
+      "predicted": 54.6
+    },
+    {
+      "actual": 85.0,
+      "predicted": 92.45
+    },
+    {
+      "actual": 55.0,
+      "predicted": 53.71
+    },
+    {
+      "actual": 80.0,
+      "predicted": 77.4
+    },
+    {
+      "actual": 70.0,
+      "predicted": 68.56
+    },
+    {
+      "actual": 75.0,
+      "predicted": 72.78
+    },
+    {
+      "actual": 90.0,
+      "predicted": 101.76
+    },
+    {
+      "actual": 55.0,
+      "predicted": 54.38
+    },
+    {
+      "actual": 70.0,
+      "predicted": 66.6
+    }
+  ],
+  "trained_at": "2026-11-25 23:49:05",
+  "train_samples": 730,
+  "test_samples": 209
+}

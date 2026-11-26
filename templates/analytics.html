@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Analytics – EduPredict AI{% endblock %}
+{% block page_title %}Academic Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-bar-chart-line me-2 text-primary"></i>Subject-Wise Average Performance (%)
+      </div>
+      <div class="card-body">
+        <canvas id="subjectChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-shield-exclamation me-2 text-primary"></i>Risk Breakdown (All Records)
+      </div>
+      <div class="card-body">
+        <canvas id="riskChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-diagram-3 me-2 text-primary"></i>Attendance vs Final Exam (%)
+      </div>
+      <div class="card-body">
+        <canvas id="attChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-table me-2 text-primary"></i>Subject Summary Table
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0">
+          <thead class="table-primary">
+            <tr><th>Subject</th><th>Records</th><th>Attend %</th><th>Midterm %</th><th>Final %</th></tr>
+          </thead>
+          <tbody>
+            {% for s in subject_stats %}
+            <tr>
+              <td><strong>{{ s.subject }}</strong></td>
+              <td>{{ s.count }}</td>
+              <td>{{ s.attendance }}%</td>
+              <td>{{ s.midterm }}%</td>
+              <td><strong>{{ s.final }}%</strong></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No data available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const subjData = {{ subject_stats_json|safe }};
+const scatterData = {{ scatter_json|safe }};
+const riskData = {{ risk_json|safe }};
+
+new Chart(document.getElementById('subjectChart'), {
+  type: 'bar',
+  data: {
+    labels: subjData.map(s => s.subject),
+    datasets: [
+      { label: 'Quiz %', data: subjData.map(s => s.quiz), backgroundColor: 'rgba(13,110,253,0.7)' },
+      { label: 'Assignment %', data: subjData.map(s => s.assignment), backgroundColor: 'rgba(25,135,84,0.7)' },
+      { label: 'Midterm %', data: subjData.map(s => s.midterm), backgroundColor: 'rgba(255,193,7,0.8)' },
+      { label: 'Final %', data: subjData.map(s => s.final), backgroundColor: 'rgba(111,66,193,0.75)' },
+    ]
+  },
+  options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { min: 0, max: 100 } } }
+});
+
+new Chart(document.getElementById('riskChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+    datasets: [{
+      data: [riskData.Low || 0, riskData.Medium || 0, riskData.High || 0],
+      backgroundColor: ['#198754', '#ffc107', '#dc3545']
+    }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('attChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [{
+      label: 'Student Record',
+      data: scatterData,
+      backgroundColor: 'rgba(13,110,253,0.6)',
+      pointRadius: 4
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { min: 0, max: 100, title: { display: true, text: 'Attendance %' } },
+      y: { min: 0, max: 100, title: { display: true, text: 'Final Exam %' } }
+    }
+  }
+});
+</script>
+{% endblock %}

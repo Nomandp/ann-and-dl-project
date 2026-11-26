@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Settings – EduPredict AI{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-sliders me-2 text-primary"></i>Grading &amp; Risk Configuration
+      </div>
+      <div class="card-body">
+        <form method="post" action="/settings">
+          <h6 class="text-primary small fw-bold">Expected Total Weightings (must sum to 1.0)</h6>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small">Midterm Weight</label>
+              <input type="number" name="w_midterm" class="form-control form-control-sm" step="0.05" min="0" max="1" value="{{ weights.Midterm }}" required/>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Quiz Weight</label>
+              <input type="number" name="w_quiz" class="form-control form-control-sm" step="0.05" min="0" max="1" value="{{ weights.Quiz }}" required/>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Assignment Weight</label>
+              <input type="number" name="w_assignment" class="form-control form-control-sm" step="0.05" min="0" max="1" value="{{ weights.Assignment }}" required/>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Final Exam Weight</label>
+              <input type="number" name="w_final" class="form-control form-control-sm" step="0.05" min="0" max="1" value="{{ weights.Final_Exam }}" required/>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Low Attendance Flag Threshold (%)</label>
+            <input type="number" name="att_threshold" class="form-control form-control-sm" min="0" max="100" step="1" value="{{ att_threshold }}" required/>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-save me-1"></i>Save Settings
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-cpu me-2 text-primary"></i>Prediction Engine Status
+      </div>
+      <div class="card-body">
+        {% if trained and metrics %}
+          <div class="alert alert-success small mb-3">
+            <i class="bi bi-check-circle-fill me-1"></i>
+            <strong>Active &amp; Ready</strong> (Last updated: {{ metrics.trained_at }})
+          </div>
+          <table class="table table-sm table-bordered small">
+            <tr><td class="text-muted">Mean Absolute Error (MAE)</td><td><strong>{{ metrics.ann.mae }}</strong></td></tr>
+            <tr><td class="text-muted">R² Score</td><td><strong>{{ metrics.ann.r2 }}</strong></td></tr>
+            <tr><td class="text-muted">Training Samples</td><td>{{ metrics.train_samples }}</td></tr>
+            <tr><td class="text-muted">Test Samples</td><td>{{ metrics.test_samples }}</td></tr>
+          </table>
+        {% else %}
+          <div class="alert alert-warning small">
+            Prediction engine is not initialized yet. Click below to initialize it using the current student dataset.
+          </div>
+        {% endif %}
+
+        <button class="btn btn-outline-primary btn-sm" id="retrainBtn" onclick="retrainModel()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Retrain / Refresh Prediction Model
+        </button>
+        <div id="retrainStatus" class="small text-muted mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let poll = null;
+function retrainModel() {
+  document.getElementById('retrainBtn').disabled = true;
+  document.getElementById('retrainStatus').textContent = 'Starting model refresh…';
+  fetch('/api/train', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) })
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) { alert(d.error); document.getElementById('retrainBtn').disabled = false; return; }
+      poll = setInterval(() => {
+        fetch('/api/train/status').then(r => r.json()).then(s => {
+          document.getElementById('retrainStatus').textContent = s.message;
+          if (s.done) {
+            clearInterval(poll);
+            document.getElementById('retrainBtn').disabled = false;
+            if (!s.error) setTimeout(() => location.reload(), 800);
+          }
+        });
+      }, 1000);
+    });
+}
+</script>
+{% endblock %}
