@@ -1,6 +1,12 @@
-# EduPredict AI – Student Performance Prediction System
+# StuAi – Student Performance Prediction System
 
 An AI-powered academic analytics and student performance prediction web application built with **Flask**, **TensorFlow/Keras (MLP)**, **scikit-learn**, **Bootstrap 5**, and **Chart.js**.
+
+### Group Members
+- **Muhammad Ibrahim** (`24F-AI-201`)
+- **Noman Ali** (`24F-AI-202`)
+- **Ali Muhammad** (`24F-AI-203`)
+- **Muhammad Gulab** (`24-AI-204`)
 
 ---
 

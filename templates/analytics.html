@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Analytics – EduPredict AI{% endblock %}
+{% block title %}Analytics – StuAi{% endblock %}
 {% block page_title %}Academic Analytics{% endblock %}
 
 {% block content %}
@@ -78,10 +78,10 @@ new Chart(document.getElementById('subjectChart'), {
   data: {
     labels: subjData.map(s => s.subject),
     datasets: [
-      { label: 'Quiz %', data: subjData.map(s => s.quiz), backgroundColor: 'rgba(13,110,253,0.7)' },
-      { label: 'Assignment %', data: subjData.map(s => s.assignment), backgroundColor: 'rgba(25,135,84,0.7)' },
-      { label: 'Midterm %', data: subjData.map(s => s.midterm), backgroundColor: 'rgba(255,193,7,0.8)' },
-      { label: 'Final %', data: subjData.map(s => s.final), backgroundColor: 'rgba(111,66,193,0.75)' },
+      { label: 'Quiz %', data: subjData.map(s => s.quiz), backgroundColor: 'rgba(99, 102, 241, 0.85)', borderRadius: 6 },
+      { label: 'Assignment %', data: subjData.map(s => s.assignment), backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 6 },
+      { label: 'Midterm %', data: subjData.map(s => s.midterm), backgroundColor: 'rgba(245, 158, 11, 0.85)', borderRadius: 6 },
+      { label: 'Final %', data: subjData.map(s => s.final), backgroundColor: 'rgba(139, 92, 246, 0.85)', borderRadius: 6 },
     ]
   },
   options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { min: 0, max: 100 } } }
@@ -93,10 +93,11 @@ new Chart(document.getElementById('riskChart'), {
     labels: ['Low Risk', 'Medium Risk', 'High Risk'],
     datasets: [{
       data: [riskData.Low || 0, riskData.Medium || 0, riskData.High || 0],
-      backgroundColor: ['#198754', '#ffc107', '#dc3545']
+      backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+      borderWidth: 0
     }]
   },
-  options: { plugins: { legend: { position: 'bottom' } } }
+  options: { cutout: '68%', plugins: { legend: { position: 'bottom' } } }
 });
 
 new Chart(document.getElementById('attChart'), {
@@ -105,7 +106,7 @@ new Chart(document.getElementById('attChart'), {
     datasets: [{
       label: 'Student Record',
       data: scatterData,
-      backgroundColor: 'rgba(13,110,253,0.6)',
+      backgroundColor: 'rgba(99, 102, 241, 0.65)',
       pointRadius: 4
     }]
   },

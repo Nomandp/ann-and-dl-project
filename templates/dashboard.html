@@ -186,11 +186,11 @@ new Chart(document.getElementById('barChart'), {
     datasets: [{
       label: 'Avg Midterm %',
       data: barValues.length ? barValues : [0],
-      backgroundColor: 'rgba(13,110,253,0.75)',
-      borderRadius: 6,
+      backgroundColor: 'rgba(99, 102, 241, 0.85)',
+      borderRadius: 8,
     }]
   },
-  options: { plugins: { legend: { display: false } }, scales: { y: { max: 100, min: 0 } } }
+  options: { plugins: { legend: { display: false } }, scales: { y: { max: 100, min: 0, grid: { color: 'rgba(15,23,42,0.05)' } }, x: { grid: { display: false } } } }
 });
 
 // Pie chart
@@ -200,10 +200,11 @@ new Chart(document.getElementById('pieChart'), {
     labels: distLabels,
     datasets: [{
       data: distValues,
-      backgroundColor: ['#198754','#0d6efd','#ffc107','#fd7e14','#dc3545'],
+      backgroundColor: ['#10b981','#6366f1','#f59e0b','#f97316','#f43f5e'],
+      borderWidth: 0,
     }]
   },
-  options: { plugins: { legend: { position: 'bottom' } } }
+  options: { cutout: '68%', plugins: { legend: { position: 'bottom' } } }
 });
 
 // Actual vs Predicted scatter chart
@@ -215,14 +216,14 @@ new Chart(document.getElementById('avpChart'), {
       {
         label: 'Test Samples (Actual vs Predicted %)',
         data: avp.map(p => ({ x: p.actual, y: p.predicted })),
-        backgroundColor: 'rgba(13,110,253,0.7)',
+        backgroundColor: 'rgba(99, 102, 241, 0.75)',
         pointRadius: 5,
       },
       {
         label: 'Ideal (y = x)',
         type: 'line',
         data: [{x:0, y:0}, {x:100, y:100}],
-        borderColor: '#198754',
+        borderColor: '#10b981',
         borderDash: [5, 5],
         pointRadius: 0,
         fill: false,

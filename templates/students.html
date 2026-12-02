@@ -34,7 +34,7 @@
     <table class="table table-hover mb-0">
       <thead class="table-primary">
         <tr>
-          <th>ID</th><th>Name</th><th>Details</th><th>Subjects</th><th>Source</th><th>Actions</th>
+          <th>ID</th><th>Name</th><th>Details</th><th>Subjects</th><th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -54,11 +54,6 @@
             {% endfor %}
           </td>
           <td>
-            <span class="badge {% if r.source=='real' %}bg-success{% else %}bg-warning text-dark{% endif %}">
-              {{ r.source }}
-            </span>
-          </td>
-          <td>
             <a href="/students/{{ r.id }}" class="btn btn-sm btn-outline-primary" title="View"><i class="bi bi-eye"></i></a>
             <a href="/students/{{ r.id }}/edit" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
             <form action="/students/{{ r.id }}/delete" method="post" class="d-inline"
@@ -68,7 +63,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-4">
+        <tr><td colspan="5" class="text-center text-muted py-4">
           No students found. <a href="/students/add">Add one</a>.
         </td></tr>
         {% endfor %}
