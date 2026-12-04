@@ -15,7 +15,7 @@
         <ol class="mb-0">
           <li><strong>Standardized Scoring:</strong> All quiz, assignment, previous exam, and midterm marks are normalized to percentages so subjects with different maximum marks are evaluated fairly.</li>
           <li><strong>AI Prediction Engine:</strong> A trained neural network analyzes 6 key academic indicators (Attendance, Quiz %, Assignment %, Previous Exam %, Midterm %, and Assignments Completed) to forecast final exam performance.</li>
-          <li><strong>Early Risk Detection:</strong> Students with predicted scores below 40% or attendance below {{ att_threshold }}% are flagged automatically for timely intervention.</li>
+          <li><strong>Early Risk Detection:</strong> Students with predicted final scores below {{ risk_high_threshold|default(40) }}% or attendance below {{ att_threshold }}% are flagged automatically for timely intervention.</li>
           <li><strong>Actionable Reports:</strong> Export comprehensive student records and evaluation summaries to CSV or PDF.</li>
         </ol>
       </div>

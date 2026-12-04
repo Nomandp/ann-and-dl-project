@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Settings – StuAi{% endblock %}
-{% block page_title %}System Settings{% endblock %}
+{% block page_title %}System Settings &amp; Model Lifecycle{% endblock %}
 
 {% block content %}
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-sliders me-2 text-primary"></i>Grading &amp; Risk Configuration
+        <i class="bi bi-sliders me-2 text-primary"></i>Grading &amp; Early Warning Risk Thresholds
       </div>
       <div class="card-body">
         <form method="post" action="/settings">
@@ -31,9 +31,23 @@
             </div>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Low Attendance Flag Threshold (%)</label>
-            <input type="number" name="att_threshold" class="form-control form-control-sm" min="0" max="100" step="1" value="{{ att_threshold }}" required/>
+          <h6 class="text-danger small fw-bold mt-3">Early Warning Alert Thresholds</h6>
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Low Attendance (%)</label>
+              <input type="number" name="att_threshold" class="form-control form-control-sm" min="0" max="100" step="1" value="{{ att_threshold }}" required/>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">High-Risk Final (%)</label>
+              <input type="number" name="risk_high_threshold" class="form-control form-control-sm" min="0" max="95" step="1" value="{{ risk_high_threshold }}" required/>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Med-Risk Final (%)</label>
+              <input type="number" name="risk_medium_threshold" class="form-control form-control-sm" min="5" max="100" step="1" value="{{ risk_medium_threshold }}" required/>
+            </div>
+          </div>
+          <div class="form-text small mb-3">
+            Students with Predicted Final &lt; <strong>{{ risk_high_threshold }}%</strong> or Attendance &lt; <strong>{{ att_threshold }}%</strong> are flagged High Risk across Dashboard &amp; Student Directory.
           </div>
 
           <button type="submit" class="btn btn-primary btn-sm">
@@ -47,29 +61,55 @@
   <div class="col-lg-6">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-cpu me-2 text-primary"></i>Prediction Engine Status
+        <i class="bi bi-cpu me-2 text-primary"></i>ANN Model Lifecycle &amp; Rollback
       </div>
       <div class="card-body">
         {% if trained and metrics %}
           <div class="alert alert-success small mb-3">
             <i class="bi bi-check-circle-fill me-1"></i>
-            <strong>Active &amp; Ready</strong> (Last updated: {{ metrics.trained_at }})
+            <strong>Active Model Ready</strong> (Trained: {{ metrics.trained_at }})
           </div>
-          <table class="table table-sm table-bordered small">
+          <table class="table table-sm table-bordered small mb-3">
             <tr><td class="text-muted">Mean Absolute Error (MAE)</td><td><strong>{{ metrics.ann.mae }}</strong></td></tr>
+            <tr><td class="text-muted">Mean Squared Error (MSE)</td><td><strong>{{ metrics.ann.mse }}</strong></td></tr>
             <tr><td class="text-muted">R² Score</td><td><strong>{{ metrics.ann.r2 }}</strong></td></tr>
-            <tr><td class="text-muted">Training Samples</td><td>{{ metrics.train_samples }}</td></tr>
-            <tr><td class="text-muted">Test Samples</td><td>{{ metrics.test_samples }}</td></tr>
+            <tr><td class="text-muted">Training / Test Samples</td><td>{{ metrics.train_samples }} / {{ metrics.test_samples }}</td></tr>
           </table>
         {% else %}
           <div class="alert alert-warning small">
-            Prediction engine is not initialized yet. Click below to initialize it using the current student dataset.
+            Prediction engine is not initialized yet. Click below to train on the current student dataset.
           </div>
         {% endif %}
 
-        <button class="btn btn-outline-primary btn-sm" id="retrainBtn" onclick="retrainModel()">
-          <i class="bi bi-arrow-clockwise me-1"></i>Retrain / Refresh Prediction Model
-        </button>
+        {% if backup_info %}
+        <div class="p-2 px-3 rounded-3 border bg-light small mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong><i class="bi bi-archive me-1 text-secondary"></i>Backup Available</strong>
+            <span class="text-muted">{{ backup_info.backed_up_at }}</span>
+          </div>
+          {% if backup_info.ann %}
+          <div class="text-muted mt-1">
+            Previous MAE: <strong>{{ backup_info.ann.mae }}</strong> &middot; R²: <strong>{{ backup_info.ann.r2 }}</strong>
+          </div>
+          {% endif %}
+          {% if accuracy_dropped %}
+          <div class="text-danger fw-semibold mt-1">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>Current model accuracy is lower than the backed-up model. Consider rolling back.
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-primary btn-sm" id="retrainBtn" onclick="retrainModel()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Backup &amp; Retrain ANN Model
+          </button>
+          {% if backup_info %}
+          <button class="btn btn-outline-warning btn-sm text-dark" id="rollbackBtn" onclick="rollbackModel()">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>One-Click Rollback to Backup
+          </button>
+          {% endif %}
+        </div>
         <div id="retrainStatus" class="small text-muted mt-2"></div>
       </div>
     </div>
@@ -82,7 +122,7 @@
 let poll = null;
 function retrainModel() {
   document.getElementById('retrainBtn').disabled = true;
-  document.getElementById('retrainStatus').textContent = 'Starting model refresh…';
+  document.getElementById('retrainStatus').textContent = 'Backing up active model and starting training…';
   fetch('/api/train', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) })
     .then(r => r.json())
     .then(d => {
@@ -97,6 +137,23 @@ function retrainModel() {
           }
         });
       }, 1000);
+    });
+}
+
+function rollbackModel() {
+  if (!confirm('Restore the previously backed-up ANN model and scaler?')) return;
+  const btn = document.getElementById('rollbackBtn');
+  if (btn) btn.disabled = true;
+  fetch('/api/model/rollback', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        document.getElementById('retrainStatus').textContent = d.message;
+        setTimeout(() => location.reload(), 600);
+      } else {
+        alert(d.error || 'Rollback failed');
+        if (btn) btn.disabled = false;
+      }
     });
 }
 </script>

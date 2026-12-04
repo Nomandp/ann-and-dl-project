@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Dashboard – Student AI{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
+{% block title %}Dashboard – StuAi{% endblock %}
+{% block page_title %}Admin &amp; Advisor Dashboard{% endblock %}
 
 {% block content %}
 <!-- ── Stat cards ─────────────────────────────────────── -->
@@ -26,7 +26,7 @@
         </div>
         <div>
           <div class="fs-2 fw-bold">{{ stats.avg_pct }}%</div>
-          <div class="text-muted small">Avg Midterm Score</div>
+          <div class="text-muted small">Avg Expected Score</div>
         </div>
       </div>
     </div>
@@ -38,8 +38,8 @@
           <i class="bi bi-exclamation-triangle fs-3"></i>
         </div>
         <div>
-          <div class="fs-2 fw-bold">{{ stats.at_risk }}</div>
-          <div class="text-muted small">At-Risk Students</div>
+          <div class="fs-2 fw-bold text-danger">{{ stats.at_risk }}</div>
+          <div class="text-muted small">High-Risk Alerts <span class="badge bg-warning text-dark ms-1">{{ stats.medium_risk }} Med</span></div>
         </div>
       </div>
     </div>
@@ -60,16 +60,85 @@
 </div>
 
 <!-- ── Model status banner ────────────────────────────── -->
-<div class="alert {% if trained %}alert-success{% else %}alert-warning{% endif %} d-flex align-items-center gap-2 shadow-sm">
-  <i class="bi {% if trained %}bi-check-circle-fill{% else %}bi-exclamation-circle-fill{% endif %} fs-5"></i>
-  <div>
-    {% if trained %}
-      <strong>Model Status: Trained</strong>
-      {% if trained_at %}<span class="text-muted ms-2 small">Trained on {{ trained_at }}</span>{% endif %}
-    {% else %}
-      <strong>Model Status: Not Trained</strong> — 
-      <a href="/settings" class="alert-link">Go to Settings to initialize model →</a>
-    {% endif %}
+<div class="alert {% if trained %}alert-success{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 shadow-sm">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi {% if trained %}bi-check-circle-fill{% else %}bi-exclamation-circle-fill{% endif %} fs-5"></i>
+    <div>
+      {% if trained %}
+        <strong>ANN Model Status: Active &amp; Trained</strong>
+        {% if trained_at %}<span class="text-muted ms-2 small">Updated {{ trained_at }}</span>{% endif %}
+      {% else %}
+        <strong>Model Status: Not Trained</strong> —
+        <a href="/settings" class="alert-link">Go to Settings to initialize model →</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="small text-muted">
+    Risk Thresholds: Final &lt; <strong>{{ settings.risk_high_threshold }}%</strong> or Attendance &lt; <strong>{{ settings.att_threshold }}%</strong>
+  </div>
+</div>
+
+<!-- ── High-Risk Watchlist Summary Card ───────────────── -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-bold text-danger">
+      <i class="bi bi-shield-exclamation me-2"></i>High-Risk Early Warning Watchlist
+    </span>
+    <a href="/students?risk=high" class="btn btn-sm btn-outline-danger">View All High-Risk ({{ stats.at_risk }})</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Roll No</th>
+            <th>Student</th>
+            <th>Primary Risk Subject</th>
+            <th>Attendance</th>
+            <th>ANN Pred. Final</th>
+            <th>Risk Prob.</th>
+            <th>Intervention</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in watchlist %}
+          <tr>
+            <td><code>{{ w.id }}</code></td>
+            <td>
+              <strong>{{ w.name }}</strong>
+              {% if w.department %}<div class="small text-muted">{{ w.department }}</div>{% endif %}
+            </td>
+            <td>{{ w.subject }}</td>
+            <td>
+              <span class="badge {% if w.low_attendance %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ w.attendance }}%
+              </span>
+              {% if w.low_attendance %}<span class="badge bg-warning text-dark ms-1">Low Att</span>{% endif %}
+            </td>
+            <td><strong class="text-danger">{{ w.predicted_final }}%</strong></td>
+            <td><span class="badge bg-danger bg-opacity-10 text-danger">{{ w.risk_prob }}%</span></td>
+            <td>
+              <span class="badge {% if w.intervention_status=='Resolved' %}bg-success{% elif w.intervention_status=='None Logged' %}bg-secondary{% else %}bg-info text-dark{% endif %}">
+                {{ w.intervention_status }} ({{ w.intervention_count }})
+              </span>
+            </td>
+            <td>
+              <a href="/students/{{ w.id }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-journal-plus me-1"></i>Inspect / Log
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">
+              <i class="bi bi-check-circle text-success me-1"></i>No students currently exceed the High-Risk threshold.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -78,7 +147,7 @@
   <div class="col-lg-7">
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-bar-chart me-2 text-primary"></i>Top Student Scores (Midterm %)
+        <i class="bi bi-bar-chart me-2 text-primary"></i>Top Student Scores (Expected Total %)
       </div>
       <div class="card-body">
         <canvas id="barChart" height="220"></canvas>
@@ -116,7 +185,7 @@
       </div>
       <div class="card-body p-0">
         <table class="table table-sm table-hover mb-0">
-          <thead class="table-light">
+          <thead>
             <tr><th>Student</th><th>Subject</th><th>Predicted</th><th>Grade</th><th>Risk</th></tr>
           </thead>
           <tbody>
@@ -148,7 +217,7 @@
     <a href="/students/add" class="card border-0 shadow-sm text-decoration-none quick-card">
       <div class="card-body text-center py-4">
         <i class="bi bi-person-plus fs-1 text-primary"></i>
-        <div class="mt-2 fw-semibold">Add Student</div>
+        <div class="mt-2 fw-semibold">Add / Bulk Upload Students</div>
       </div>
     </a>
   </div>
@@ -156,15 +225,15 @@
     <a href="/prediction" class="card border-0 shadow-sm text-decoration-none quick-card">
       <div class="card-body text-center py-4">
         <i class="bi bi-graph-up-arrow fs-1 text-success"></i>
-        <div class="mt-2 fw-semibold">Run Prediction</div>
+        <div class="mt-2 fw-semibold">Run Prediction &amp; Simulator</div>
       </div>
     </a>
   </div>
   <div class="col-md-4">
-    <a href="/analytics" class="card border-0 shadow-sm text-decoration-none quick-card">
+    <a href="/reports" class="card border-0 shadow-sm text-decoration-none quick-card">
       <div class="card-body text-center py-4">
-        <i class="bi bi-bar-chart-line fs-1 text-info"></i>
-        <div class="mt-2 fw-semibold">View Analytics</div>
+        <i class="bi bi-file-earmark-arrow-down fs-1 text-info"></i>
+        <div class="mt-2 fw-semibold">Export Cohort &amp; PDF Reports</div>
       </div>
     </a>
   </div>
@@ -178,13 +247,12 @@ const barValues = {{ chart_values|safe }};
 const distLabels= {{ dist_labels|safe }};
 const distValues= {{ dist_values|safe }};
 
-// Bar chart
 new Chart(document.getElementById('barChart'), {
   type: 'bar',
   data: {
     labels: barLabels.length ? barLabels : ['No data yet'],
     datasets: [{
-      label: 'Avg Midterm %',
+      label: 'Expected Total %',
       data: barValues.length ? barValues : [0],
       backgroundColor: 'rgba(99, 102, 241, 0.85)',
       borderRadius: 8,
@@ -193,7 +261,6 @@ new Chart(document.getElementById('barChart'), {
   options: { plugins: { legend: { display: false } }, scales: { y: { max: 100, min: 0, grid: { color: 'rgba(15,23,42,0.05)' } }, x: { grid: { display: false } } } }
 });
 
-// Pie chart
 new Chart(document.getElementById('pieChart'), {
   type: 'doughnut',
   data: {
@@ -207,7 +274,6 @@ new Chart(document.getElementById('pieChart'), {
   options: { cutout: '68%', plugins: { legend: { position: 'bottom' } } }
 });
 
-// Actual vs Predicted scatter chart
 const avp = {{ actual_vs_pred|safe }};
 new Chart(document.getElementById('avpChart'), {
   type: 'scatter',

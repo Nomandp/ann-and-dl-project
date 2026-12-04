@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Prediction – Student AI{% endblock %}
-{% block page_title %}Performance Prediction{% endblock %}
+{% block title %}Prediction &amp; Simulator – StuAi{% endblock %}
+{% block page_title %}Performance Prediction &amp; What-If Simulator{% endblock %}
 
 {% block content %}
 
@@ -14,12 +14,11 @@
 <div class="row g-3">
   <!-- Form -->
   <div class="col-lg-5">
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm mb-3">
       <div class="card-header bg-white fw-bold">
         <i class="bi bi-sliders me-2 text-primary"></i>Input Features
       </div>
       <div class="card-body">
-        <!-- Student selector -->
         <div class="mb-3">
           <label class="form-label small fw-semibold">Select Student (optional – auto-fills form)</label>
           <select id="studentSelect" class="form-select form-select-sm">
@@ -42,41 +41,75 @@
 
         <hr/>
 
-        <!-- Manual inputs -->
         <div class="row g-2">
           <div class="col-12">
             <label class="form-label small">Subject Label</label>
-            <input type="text" id="f_subject" class="form-control form-control-sm" value="Mathematics"/>
+            <input type="text" id="f_subject" class="form-control form-control-sm" value="Machine Learning"/>
           </div>
           <div class="col-12">
             <label class="form-label small">Attendance %</label>
-            <input type="number" id="f_attendance" class="form-control form-control-sm" min="0" max="100" step="0.1" value="80"/>
+            <input type="number" id="f_attendance" class="form-control form-control-sm" min="0" max="100" step="0.1" value="80" oninput="syncSlidersFromInputs()"/>
           </div>
           <div class="col-6"><label class="form-label small">Quiz Obtained</label>
-            <input type="number" id="f_quiz_marks" class="form-control form-control-sm" value="14" step="0.1"/></div>
+            <input type="number" id="f_quiz_marks" class="form-control form-control-sm" value="14" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Quiz Max</label>
-            <input type="number" id="f_quiz_max" class="form-control form-control-sm" value="20" step="0.1"/></div>
+            <input type="number" id="f_quiz_max" class="form-control form-control-sm" value="20" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Assignment Obtained</label>
-            <input type="number" id="f_assign_marks" class="form-control form-control-sm" value="16" step="0.1"/></div>
+            <input type="number" id="f_assign_marks" class="form-control form-control-sm" value="16" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Assignment Max</label>
-            <input type="number" id="f_assign_max" class="form-control form-control-sm" value="20" step="0.1"/></div>
+            <input type="number" id="f_assign_max" class="form-control form-control-sm" value="20" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Previous Exam Obtained</label>
-            <input type="number" id="f_prev_marks" class="form-control form-control-sm" value="70" step="0.1"/></div>
+            <input type="number" id="f_prev_marks" class="form-control form-control-sm" value="70" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Previous Exam Max</label>
-            <input type="number" id="f_prev_max" class="form-control form-control-sm" value="100" step="0.1"/></div>
+            <input type="number" id="f_prev_max" class="form-control form-control-sm" value="100" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Midterm Obtained</label>
-            <input type="number" id="f_mid_marks" class="form-control form-control-sm" value="35" step="0.1"/></div>
+            <input type="number" id="f_mid_marks" class="form-control form-control-sm" value="35" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Midterm Max</label>
-            <input type="number" id="f_mid_max" class="form-control form-control-sm" value="50" step="0.1"/></div>
+            <input type="number" id="f_mid_max" class="form-control form-control-sm" value="50" step="0.1" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Assignments Completed (0-10)</label>
-            <input type="number" id="f_assigns_completed" class="form-control form-control-sm" min="0" max="10" value="8"/></div>
+            <input type="number" id="f_assigns_completed" class="form-control form-control-sm" min="0" max="10" value="8" oninput="syncSlidersFromInputs()"/></div>
           <div class="col-6"><label class="form-label small">Final Exam Max</label>
             <input type="number" id="f_final_max" class="form-control form-control-sm" value="100" step="0.1"/></div>
         </div>
 
         <button class="btn btn-primary w-100 mt-3" onclick="runPrediction()" {% if not trained %}disabled{% endif %}>
-          <i class="bi bi-graph-up-arrow me-2"></i>Run ANN Prediction
+          <i class="bi bi-graph-up-arrow me-2"></i>Run ANN Prediction &amp; Record
         </button>
+      </div>
+    </div>
+
+    <!-- Real-time What-If Simulator Panel -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-sliders2 me-2 text-primary"></i>What-If Simulator</span>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetSimulatorToForm()">Reset</button>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted mb-3">Drag sliders for instant live ANN recalculation (<code>/api/simulate</code>) without altering saved records.</p>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small fw-semibold"><span>Attendance %</span><span id="sl_lbl_att" class="text-primary">80%</span></div>
+          <input type="range" id="sl_att" class="form-range" min="0" max="100" step="1" value="80" oninput="onSliderMove()"/>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small fw-semibold"><span>Quiz Obtained</span><span id="sl_lbl_quiz" class="text-primary">14</span></div>
+          <input type="range" id="sl_quiz" class="form-range" min="0" max="20" step="0.5" value="14" oninput="onSliderMove()"/>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small fw-semibold"><span>Assignment Obtained</span><span id="sl_lbl_assign" class="text-primary">16</span></div>
+          <input type="range" id="sl_assign" class="form-range" min="0" max="20" step="0.5" value="16" oninput="onSliderMove()"/>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small fw-semibold"><span>Previous Exam Obtained</span><span id="sl_lbl_prev" class="text-primary">70</span></div>
+          <input type="range" id="sl_prev" class="form-range" min="0" max="100" step="1" value="70" oninput="onSliderMove()"/>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small fw-semibold"><span>Midterm Obtained</span><span id="sl_lbl_mid" class="text-primary">35</span></div>
+          <input type="range" id="sl_mid" class="form-range" min="0" max="50" step="0.5" value="35" oninput="onSliderMove()"/>
+        </div>
+        <div class="mb-0">
+          <div class="d-flex justify-content-between small fw-semibold"><span>Assignments Completed</span><span id="sl_lbl_comp" class="text-primary">8/10</span></div>
+          <input type="range" id="sl_comp" class="form-range" min="0" max="10" step="1" value="8" oninput="onSliderMove()"/>
+        </div>
       </div>
     </div>
   </div>
@@ -85,24 +118,42 @@
   <div class="col-lg-7">
     <div id="resultArea" style="display:none;">
       <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-semibold"><i class="bi bi-cpu me-2 text-primary"></i>ANN Prediction Output</span>
+          <span class="badge bg-secondary bg-opacity-10 text-dark" id="modeBadge">Saved Prediction</span>
+        </div>
         <div class="card-body">
           <div class="row text-center g-3" id="resultCards"></div>
         </div>
       </div>
+
+      <!-- Top 3 XAI Drivers -->
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-header bg-white fw-semibold">
-          <i class="bi bi-bar-chart me-2 text-primary"></i>Feature Contributions
+          <i class="bi bi-diagram-2 me-2 text-primary"></i>Top 3 Explainable AI (XAI) Feature Drivers
         </div>
-        <div class="card-body"><canvas id="contribChart" height="180"></canvas></div>
+        <div class="card-body p-0">
+          <ul class="list-group list-group-flush small" id="xaiDriversList"></ul>
+        </div>
       </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">
+          <i class="bi bi-bar-chart me-2 text-primary"></i>Feature Breakdown (%)
+        </div>
+        <div class="card-body"><canvas id="contribChart" height="170"></canvas></div>
+      </div>
+
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-header bg-white fw-semibold">
           <i class="bi bi-lightbulb me-2 text-warning"></i>Areas to Improve
         </div>
         <div class="card-body" id="improvementList"></div>
       </div>
+
       <div class="alert alert-secondary small" id="disclaimerBox"></div>
     </div>
+
     <div id="loadingBox" style="display:none;" class="text-center py-5">
       <div class="spinner-border text-primary"></div>
       <div class="mt-2">Running ANN prediction…</div>
@@ -115,17 +166,17 @@
 {% block extra_js %}
 <script>
 let contribChartObj = null;
+let simDebounce = null;
+let baselinePred = null;
+let savedFormSnapshot = null;
 
-// Student selector logic
 document.getElementById('studentSelect').addEventListener('change', function() {
   const sid = this.value;
   const subjDiv = document.getElementById('subjectSelectDiv');
   if (!sid) { subjDiv.style.display='none'; return; }
   subjDiv.style.display='block';
-  // Filter subject options
   const opts = document.querySelectorAll('#subjectSelect option');
   opts.forEach(o => o.style.display = (o.dataset.sid == sid) ? '' : 'none');
-  // Auto-select first visible
   const first = [...opts].find(o => o.dataset.sid == sid);
   if (first) { document.getElementById('subjectSelect').value = first.value; autoFill(sid, first.value); }
 });
@@ -136,7 +187,7 @@ document.getElementById('subjectSelect').addEventListener('change', function() {
 });
 
 function autoFill(sid, subject) {
-  fetch(`/api/student/${sid}/subject/${encodeURIComponent(subject)}`)
+  fetch(`/api/student/${encodeURIComponent(sid)}/subject/${encodeURIComponent(subject)}`)
     .then(r=>r.json()).then(d=>{
       if (d.error) return;
       document.getElementById('f_subject').value           = d.Subject ?? subject;
@@ -151,14 +202,18 @@ function autoFill(sid, subject) {
       document.getElementById('f_mid_max').value           = d.Midterm_Max ?? 50;
       document.getElementById('f_assigns_completed').value = d.Assignments_Completed ?? 0;
       document.getElementById('f_final_max').value         = d.Final_Exam_Max ?? 100;
+      savedFormSnapshot = readFormPayload();
+      syncSlidersFromInputs();
+      runPrediction();
     });
 }
 
-// Auto-select from URL query params (?sid=...&subject=...)
 (function initFromQuery() {
   const params = new URLSearchParams(window.location.search);
   const sid = params.get('sid');
   const subj = params.get('subject');
+  savedFormSnapshot = readFormPayload();
+  syncSlidersFromInputs();
   if (!sid) return;
   const sel = document.getElementById('studentSelect');
   sel.value = sid;
@@ -173,15 +228,10 @@ function autoFill(sid, subject) {
   }
 })();
 
-function runPrediction() {
-  document.getElementById('resultArea').style.display='none';
-  document.getElementById('errorBox').style.display='none';
-  document.getElementById('loadingBox').style.display='block';
-
+function readFormPayload() {
   const stuSel = document.getElementById('studentSelect');
   const selectedText = stuSel.value ? stuSel.options[stuSel.selectedIndex].text.split(' – ').slice(1).join(' – ') : '';
-
-  const payload = {
+  return {
     student_name:          selectedText || 'Manual Entry',
     subject:               document.getElementById('f_subject').value,
     attendance:            parseFloat(document.getElementById('f_attendance').value),
@@ -193,9 +243,90 @@ function runPrediction() {
     previous_exam_max:     parseFloat(document.getElementById('f_prev_max').value),
     midterm_marks:         parseFloat(document.getElementById('f_mid_marks').value),
     midterm_max:           parseFloat(document.getElementById('f_mid_max').value),
-    assignments_completed: parseInt(document.getElementById('f_assigns_completed').value),
+    assignments_completed: parseInt(document.getElementById('f_assigns_completed').value || '0', 10),
     final_exam_max:        parseFloat(document.getElementById('f_final_max').value),
   };
+}
+
+function syncSlidersFromInputs() {
+  const qMax = parseFloat(document.getElementById('f_quiz_max').value) || 20;
+  const aMax = parseFloat(document.getElementById('f_assign_max').value) || 20;
+  const pMax = parseFloat(document.getElementById('f_prev_max').value) || 100;
+  const mMax = parseFloat(document.getElementById('f_mid_max').value) || 50;
+
+  document.getElementById('sl_att').value = document.getElementById('f_attendance').value;
+  document.getElementById('sl_quiz').max = qMax;
+  document.getElementById('sl_quiz').value = document.getElementById('f_quiz_marks').value;
+  document.getElementById('sl_assign').max = aMax;
+  document.getElementById('sl_assign').value = document.getElementById('f_assign_marks').value;
+  document.getElementById('sl_prev').max = pMax;
+  document.getElementById('sl_prev').value = document.getElementById('f_prev_marks').value;
+  document.getElementById('sl_mid').max = mMax;
+  document.getElementById('sl_mid').value = document.getElementById('f_mid_marks').value;
+  document.getElementById('sl_comp').value = document.getElementById('f_assigns_completed').value;
+
+  updateSliderLabels();
+}
+
+function updateSliderLabels() {
+  document.getElementById('sl_lbl_att').textContent = document.getElementById('sl_att').value + '%';
+  document.getElementById('sl_lbl_quiz').textContent = document.getElementById('sl_quiz').value + ' / ' + document.getElementById('f_quiz_max').value;
+  document.getElementById('sl_lbl_assign').textContent = document.getElementById('sl_assign').value + ' / ' + document.getElementById('f_assign_max').value;
+  document.getElementById('sl_lbl_prev').textContent = document.getElementById('sl_prev').value + ' / ' + document.getElementById('f_prev_max').value;
+  document.getElementById('sl_lbl_mid').textContent = document.getElementById('sl_mid').value + ' / ' + document.getElementById('f_mid_max').value;
+  document.getElementById('sl_lbl_comp').textContent = document.getElementById('sl_comp').value + ' / 10';
+}
+
+function onSliderMove() {
+  updateSliderLabels();
+  clearTimeout(simDebounce);
+  simDebounce = setTimeout(runSimulation, 150);
+}
+
+function resetSimulatorToForm() {
+  if (savedFormSnapshot) {
+    document.getElementById('f_attendance').value = savedFormSnapshot.attendance;
+    document.getElementById('f_quiz_marks').value = savedFormSnapshot.quiz_marks;
+    document.getElementById('f_assign_marks').value = savedFormSnapshot.assignment_marks;
+    document.getElementById('f_prev_marks').value = savedFormSnapshot.previous_exam_marks;
+    document.getElementById('f_mid_marks').value = savedFormSnapshot.midterm_marks;
+    document.getElementById('f_assigns_completed').value = savedFormSnapshot.assignments_completed;
+  }
+  syncSlidersFromInputs();
+  runSimulation();
+}
+
+function runSimulation() {
+  const payload = readFormPayload();
+  payload.attendance = parseFloat(document.getElementById('sl_att').value);
+  payload.quiz_marks = parseFloat(document.getElementById('sl_quiz').value);
+  payload.assignment_marks = parseFloat(document.getElementById('sl_assign').value);
+  payload.previous_exam_marks = parseFloat(document.getElementById('sl_prev').value);
+  payload.midterm_marks = parseFloat(document.getElementById('sl_mid').value);
+  payload.assignments_completed = parseInt(document.getElementById('sl_comp').value, 10);
+  if (baselinePred) {
+    payload.baseline_final_pct = baselinePred.predicted_final_pct;
+    payload.baseline_expected_pct = baselinePred.expected_total_pct;
+  }
+
+  fetch('/api/simulate', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (!d.success) return;
+    renderResult(d, true);
+  });
+}
+
+function runPrediction() {
+  document.getElementById('resultArea').style.display='none';
+  document.getElementById('errorBox').style.display='none';
+  document.getElementById('loadingBox').style.display='block';
+
+  const payload = readFormPayload();
+  savedFormSnapshot = payload;
+  syncSlidersFromInputs();
 
   fetch('/api/predict', {
     method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
@@ -209,7 +340,8 @@ function runPrediction() {
       document.getElementById('errorBox').style.display='block';
       return;
     }
-    renderResult(d);
+    baselinePred = d;
+    renderResult(d, false);
   })
   .catch(e=>{
     document.getElementById('loadingBox').style.display='none';
@@ -218,17 +350,25 @@ function runPrediction() {
   });
 }
 
-function renderResult(d) {
+function renderResult(d, isSimulation) {
   const riskColor = {Low:'success', Medium:'warning', High:'danger'};
-  const catColor  = {Excellent:'success', Good:'primary', Average:'warning', 'Below Average':'orange', 'At Risk':'danger'};
-  const gradeColor= {A:'success', B:'primary', C:'info', D:'warning', F:'danger'};
+  const badge = document.getElementById('modeBadge');
+  badge.textContent = isSimulation ? 'What-If Simulation (Unsaved)' : 'Recorded ANN Prediction';
+  badge.className = 'badge ' + (isSimulation ? 'bg-info text-dark' : 'bg-primary');
+
+  let deltaHtml = '';
+  if (isSimulation && d.delta_final_pct !== undefined) {
+    const sign = d.delta_final_pct >= 0 ? '+' : '';
+    deltaHtml = `<div class="small fw-semibold ${d.delta_final_pct >= 0 ? 'text-success' : 'text-danger'}">${sign}${d.delta_final_pct}% vs baseline</div>`;
+  }
 
   document.getElementById('resultCards').innerHTML = `
     <div class="col-6 col-md-3">
       <div class="card border-0 bg-primary bg-opacity-10">
         <div class="card-body py-2">
           <div class="fs-3 fw-bold text-primary">${d.predicted_final_marks}</div>
-          <div class="small text-muted">Predicted Final<br/>/ ${d.final_exam_max}</div>
+          <div class="small text-muted">Predicted Final<br/>/ ${d.final_exam_max} (${d.predicted_final_pct}%)</div>
+          ${deltaHtml}
         </div>
       </div>
     </div>
@@ -252,34 +392,42 @@ function renderResult(d) {
       <div class="card border-0 bg-${riskColor[d.risk.level] || 'secondary'} bg-opacity-10">
         <div class="card-body py-2">
           <div class="fs-5 fw-bold text-${riskColor[d.risk.level]}">${d.risk.level} Risk</div>
-          <div class="small text-muted">${d.category}</div>
+          <div class="small text-muted">${d.risk.risk_probability}% prob &middot; ${d.category}</div>
           ${d.risk.low_attendance_flag ? '<div class="badge bg-warning text-dark mt-1">Low Attendance!</div>' : ''}
         </div>
       </div>
     </div>
   `;
 
+  // XAI Top 3 Drivers
+  document.getElementById('xaiDriversList').innerHTML = (d.xai_drivers || []).map(drv => `
+    <li class="list-group-item d-flex align-items-start gap-2 py-2">
+      <span class="badge ${drv.direction === 'positive' ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger'} mt-1">
+        ${drv.impact >= 0 ? '+' : ''}${drv.impact} pts
+      </span>
+      <span>${drv.explanation}</span>
+    </li>
+  `).join('');
+
   // Contrib chart
   const labels = Object.keys(d.contributions);
   const vals   = Object.values(d.contributions);
   if (contribChartObj) contribChartObj.destroy();
   contribChartObj = new Chart(document.getElementById('contribChart'), {
-    type: 'horizontalBar' in Chart.defaults ? 'horizontalBar' : 'bar',
+    type: 'bar',
     data: {
       labels,
-      datasets: [{label: 'Value', data: vals, backgroundColor: 'rgba(13,110,253,0.65)', borderRadius:4}]
+      datasets: [{label: 'Value', data: vals, backgroundColor: 'rgba(99, 102, 241, 0.75)', borderRadius:4}]
     },
     options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{min:0,max:100}} }
   });
 
-  // Improvement areas
   document.getElementById('improvementList').innerHTML =
     '<ul class="mb-0">' + d.improvement_areas.map(i=>`<li>${i}</li>`).join('') + '</ul>';
 
-  // Weight explanation
   const wt = d.weight_config;
   document.getElementById('disclaimerBox').innerHTML =
-    `<strong>Expected Total Formula:</strong> Midterm (${wt.Midterm*100}%) + Quiz (${wt.Quiz*100}%) + Assignment (${wt.Assignment*100}%) + Predicted Final (${wt.Final_Exam*100}%)<br/>
+    `<strong>Expected Total Formula:</strong> Midterm (${(wt.Midterm*100).toFixed(0)}%) + Quiz (${(wt.Quiz*100).toFixed(0)}%) + Assignment (${(wt.Assignment*100).toFixed(0)}%) + Predicted Final (${(wt.Final_Exam*100).toFixed(0)}%)<br/>
      <span class="text-muted">${d.disclaimer}</span>`;
 
   document.getElementById('resultArea').style.display='block';

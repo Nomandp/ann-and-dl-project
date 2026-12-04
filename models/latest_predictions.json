@@ -1,22 +1,22 @@
 [
   {
-    "student_name": "Student_003",
+    "student_name": "Talha Sheikh",
     "subject": "Mathematics",
-    "predicted_final_marks": 70.8,
+    "predicted_final_marks": 53.9,
     "final_exam_max": 100.0,
-    "expected_total_pct": 71.44,
-    "grade": "B",
-    "risk": "Low",
-    "timestamp": "2026-11-26 19:58:36"
+    "expected_total_pct": 44.03,
+    "grade": "D",
+    "risk": "Medium",
+    "timestamp": "2026-12-04 23:09:54"
   },
   {
-    "student_name": "Manual Entry",
+    "student_name": "Usman Sheikh",
     "subject": "Mathematics",
-    "predicted_final_marks": 70.8,
+    "predicted_final_marks": 80.4,
     "final_exam_max": 100.0,
-    "expected_total_pct": 71.44,
+    "expected_total_pct": 79.72,
     "grade": "B",
     "risk": "Low",
-    "timestamp": "2026-11-26 00:03:26"
+    "timestamp": "2026-12-03 01:50:07"
   }
 ]

@@ -28,18 +28,19 @@
       </div>
       <div class="brand-text">
         <div class="fw-bold fs-6 lh-sm">StuAi</div>
-        <small class="text-white-50" style="font-size:0.72rem;">Academic Intelligence</small>
+        <small class="text-white-50" style="font-size:0.70rem;">{{ university_name }}</small>
       </div>
     </div>
 
     <ul class="nav flex-column px-2 py-3 flex-grow-1">
+      {% if current_user.is_authenticated and current_user.is_admin %}
       <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint=='dashboard' %}active{% endif %}" href="/">
+        <a class="nav-link sidebar-link {% if request.endpoint in ('dashboard',) %}active{% endif %}" href="/dashboard">
           <i class="bi bi-grid-1x2-fill me-2"></i><span class="nav-label">Dashboard</span>
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link sidebar-link {% if 'student' in request.endpoint %}active{% endif %}" href="/students">
+        <a class="nav-link sidebar-link {% if request.endpoint in ('students','add_student','edit_student','view_student') %}active{% endif %}" href="/students">
           <i class="bi bi-people-fill me-2"></i><span class="nav-label">Students</span>
         </a>
       </li>
@@ -68,6 +69,26 @@
           <i class="bi bi-sliders me-2"></i><span class="nav-label">Settings</span>
         </a>
       </li>
+      {% elif current_user.is_authenticated and current_user.is_student %}
+      <li class="nav-item">
+        <a class="nav-link sidebar-link {% if request.endpoint in ('student_portal','view_student') %}active{% endif %}" href="/student/portal">
+          <i class="bi bi-mortarboard-fill me-2"></i><span class="nav-label">My Student Portal</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link sidebar-link {% if request.endpoint=='about' %}active{% endif %}" href="/about">
+          <i class="bi bi-info-circle-fill me-2"></i><span class="nav-label">Grading &amp; AI Guide</span>
+        </a>
+      </li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+      <li class="nav-item mt-auto pt-2 border-top border-white border-opacity-10">
+        <a class="nav-link sidebar-link text-danger-emphasis" href="/logout">
+          <i class="bi bi-box-arrow-right me-2"></i><span class="nav-label">Logout</span>
+        </a>
+      </li>
+      {% endif %}
     </ul>
 
     <div class="px-3 py-3 border-top border-white border-opacity-10 sidebar-footer-text">
@@ -83,7 +104,17 @@
       </button>
       <span class="navbar-brand mb-0 h6 fw-bold text-dark">{% block page_title %}{% endblock %}</span>
       <div class="ms-auto d-flex align-items-center gap-2">
-        <span class="status-pill"><span class="status-dot"></span>AI Engine Online</span>
+        <span class="status-pill d-none d-sm-inline-flex"><span class="status-dot"></span>AI Engine Online</span>
+        {% if current_user.is_authenticated %}
+          <span class="badge {% if current_user.is_admin %}bg-primary{% else %}bg-info text-dark{% endif %} px-3 py-2 rounded-pill">
+            <i class="bi {% if current_user.is_admin %}bi-shield-lock-fill{% else %}bi-person-badge-fill{% endif %} me-1"></i>
+            {{ current_user.full_name }}
+            ({% if current_user.is_admin %}Admin{% else %}Roll #{{ current_user.student_id }}{% endif %})
+          </span>
+          <a href="/logout" class="btn btn-sm btn-outline-secondary" title="Sign Out">
+            <i class="bi bi-box-arrow-right"></i><span class="d-none d-md-inline ms-1">Logout</span>
+          </a>
+        {% endif %}
       </div>
     </nav>
 

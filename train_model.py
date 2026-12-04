@@ -15,7 +15,7 @@ Run:  python train_model.py
       or call train_model(config_dict) from app.py
 """
 
-import os, json, joblib, time, math
+import os, json, joblib, time, math, shutil
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 import numpy as np
@@ -29,8 +29,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from config import (
-    DATASET_PATH, MODEL_DIR,
-    MODEL_PATH, SCALER_PATH, HISTORY_PATH, METRICS_PATH,
+    DATASET_PATH, MODEL_DIR, BACKUP_DIR,
+    MODEL_PATH, SCALER_PATH, WEIGHTS_PATH, HISTORY_PATH, METRICS_PATH,
     FEATURE_COLS, TARGET_COL,
     DEFAULT_EPOCHS, DEFAULT_BATCH_SIZE, DEFAULT_LR,
     DEFAULT_OPTIMIZER, DEFAULT_PATIENCE, RANDOM_SEED,
@@ -59,9 +59,13 @@ def _pct(col, max_col, df):
 
 def load_and_preprocess(path: str = DATASET_PATH) -> pd.DataFrame:
     """Load CSV, compute the 6 percentage features, return clean frame."""
-    df = pd.read_csv(path)
+    try:
+        import storage
+        df = storage.load_students_df() if path == DATASET_PATH else pd.read_csv(path)
+    except Exception:
+        df = pd.read_csv(path)
 
-    df["Attendance_Pct"]    = df["Attendance"].clip(0, 100)
+    df["Attendance_Pct"]    = pd.to_numeric(df["Attendance"], errors="coerce").clip(0, 100)
     df["Quiz_Pct"]          = _pct("Quiz_Marks",         "Quiz_Max",          df)
     df["Assignment_Pct"]    = _pct("Assignment_Marks",   "Assignment_Max",    df)
     df["Previous_Exam_Pct"] = _pct("Previous_Exam_Marks","Previous_Exam_Max", df)
@@ -69,6 +73,102 @@ def load_and_preprocess(path: str = DATASET_PATH) -> pd.DataFrame:
     df["Final_Exam_Pct"]    = _pct("Final_Exam_Marks",   "Final_Exam_Max",    df)
 
     return df.dropna(subset=FEATURE_COLS + [TARGET_COL])
+
+
+_BACKUP_FILES = [
+    ("student_ann.keras", MODEL_PATH),
+    ("scaler.pkl",        SCALER_PATH),
+    ("ann_weights.json",  WEIGHTS_PATH),
+    ("history.json",      HISTORY_PATH),
+    ("metrics.json",      METRICS_PATH),
+]
+
+
+def _export_weights_json(model: keras.Model, scaler: StandardScaler, out_path: str = WEIGHTS_PATH) -> None:
+    layers_data = []
+    for layer in model.layers:
+        if isinstance(layer, keras.layers.Dense):
+            w, b = layer.get_weights()
+            layers_data.append({
+                "weights": w.tolist(),
+                "bias": b.tolist(),
+                "activation": layer.activation.__name__,
+            })
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "scaler_mean": scaler.mean_.tolist(),
+            "scaler_scale": scaler.scale_.tolist(),
+            "layers": layers_data,
+        }, f)
+
+
+def backup_current_model() -> dict:
+    """Back up active model artifacts into models/backup/ before retraining."""
+    if not (os.path.exists(MODEL_PATH) and os.path.exists(SCALER_PATH)):
+        return {"backed_up": False, "reason": "No existing model to back up."}
+
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    copied = []
+    for fname, src in _BACKUP_FILES:
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(BACKUP_DIR, fname))
+            copied.append(fname)
+
+    prev_metrics = None
+    if os.path.exists(METRICS_PATH):
+        with open(METRICS_PATH, "r", encoding="utf-8") as f:
+            prev_metrics = json.load(f)
+
+    meta = {
+        "backed_up_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "files": copied,
+        "ann": prev_metrics.get("ann", {}) if prev_metrics else {},
+        "trained_at": prev_metrics.get("trained_at", "Unknown") if prev_metrics else "Unknown",
+    }
+    with open(os.path.join(BACKUP_DIR, "backup_meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2)
+    return {"backed_up": True, **meta}
+
+
+def get_backup_info() -> dict | None:
+    """Return backup metadata if a valid model + scaler backup exists."""
+    b_model = os.path.join(BACKUP_DIR, "student_ann.keras")
+    b_scaler = os.path.join(BACKUP_DIR, "scaler.pkl")
+    if not (os.path.exists(b_model) and os.path.exists(b_scaler)):
+        return None
+    meta_path = os.path.join(BACKUP_DIR, "backup_meta.json")
+    if os.path.exists(meta_path):
+        with open(meta_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {
+        "backed_up_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(b_model))),
+        "ann": {},
+        "trained_at": "Unknown",
+    }
+
+
+def rollback_model() -> dict:
+    """Restore model, scaler, weights, history, and metrics from models/backup/."""
+    info = get_backup_info()
+    if not info:
+        raise FileNotFoundError("No model backup found to roll back to.")
+
+    os.makedirs(MODEL_DIR, exist_ok=True)
+    restored = []
+    for fname, dst in _BACKUP_FILES:
+        src = os.path.join(BACKUP_DIR, fname)
+        if os.path.exists(src):
+            shutil.copy2(src, dst)
+            restored.append(fname)
+
+    # Ensure pure-NumPy weights stay synchronized with restored Keras + scaler
+    if "ann_weights.json" not in restored and os.path.exists(MODEL_PATH) and os.path.exists(SCALER_PATH):
+        model = keras.models.load_model(MODEL_PATH)
+        scaler = joblib.load(SCALER_PATH)
+        _export_weights_json(model, scaler, WEIGHTS_PATH)
+        restored.append("ann_weights.json")
+
+    return {"restored": restored, "backup_info": info}
 
 
 def build_model(
@@ -139,7 +239,10 @@ def train_model(cfg: dict = None) -> dict:
 
         _status["total_epochs"] = epochs
 
-        # ── 1. Load & preprocess ────────────────────────────
+        # ── 1. Backup existing model & load data ────────────
+        _status["message"] = "Backing up current model…"
+        backup_current_model()
+
         _status["message"] = "Loading and preprocessing data…"
         df = load_and_preprocess()
 
@@ -212,6 +315,9 @@ def train_model(cfg: dict = None) -> dict:
         # ── 7. Save model & artifacts ────────────────────────
         _status["message"] = "Saving model…"
         model.save(MODEL_PATH)
+
+        # Also export lightweight pure-NumPy weights JSON for fast inference
+        _export_weights_json(model, scaler, WEIGHTS_PATH)
 
         # Count parameters
         total_params     = int(model.count_params())

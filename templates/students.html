@@ -1,92 +1,162 @@
 {% extends "base.html" %}
-{% block title %}Students – Student AI{% endblock %}
+{% block title %}Students – StuAi{% endblock %}
 {% block page_title %}Student Management{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h5 class="mb-0 fw-bold"><i class="bi bi-people me-2 text-primary"></i>All Students</h5>
-  <div class="d-flex gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-people me-2 text-primary"></i>All Students ({{ records|length }})</h5>
+  <div class="d-flex flex-wrap gap-2">
     <a href="/students/add" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Add Student</a>
+    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+      <i class="bi bi-upload me-1"></i>Bulk CSV / Excel Upload
+    </button>
     <form action="/students/dataset/clear" method="post" class="d-inline"
           onsubmit="return confirm('Remove the current dataset?')">
       <button type="submit" class="btn btn-outline-danger btn-sm">
         <i class="bi bi-trash me-1"></i>Remove Dataset
       </button>
     </form>
-    <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
-      <i class="bi bi-upload me-1"></i>CSV Upload
-    </button>
   </div>
 </div>
 
-<!-- Search -->
-<form method="get" class="mb-3">
-  <div class="input-group">
-    <input type="text" name="q" class="form-control" placeholder="Search by name or ID…" value="{{ query }}"/>
-    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
-    {% if query %}<a href="/students" class="btn btn-outline-secondary">Clear</a>{% endif %}
+<!-- Risk Filter Pills & Search -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <div class="btn-group btn-group-sm" role="group">
+          <a href="/students?q={{ query }}&risk=all" class="btn {% if risk_filter=='all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+            All
+          </a>
+          <a href="/students?q={{ query }}&risk=high" class="btn {% if risk_filter=='high' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+            High Risk ({{ risk_summary.High }})
+          </a>
+          <a href="/students?q={{ query }}&risk=medium" class="btn {% if risk_filter=='medium' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+            Medium ({{ risk_summary.Medium }})
+          </a>
+          <a href="/students?q={{ query }}&risk=low" class="btn {% if risk_filter=='low' %}btn-success{% else %}btn-outline-success{% endif %}">
+            Low ({{ risk_summary.Low }})
+          </a>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <form method="get" class="d-flex gap-2">
+          <input type="hidden" name="risk" value="{{ risk_filter }}"/>
+          <input type="text" name="q" class="form-control form-control-sm" placeholder="Search by Roll No, name, department, or email…" value="{{ query }}"/>
+          <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+          {% if query or risk_filter != 'all' %}<a href="/students" class="btn btn-sm btn-outline-secondary">Reset</a>{% endif %}
+        </form>
+      </div>
+    </div>
   </div>
-</form>
+</div>
 
 <!-- Table -->
 <div class="card border-0 shadow-sm">
   <div class="card-body p-0">
-    <table class="table table-hover mb-0">
-      <thead class="table-primary">
-        <tr>
-          <th>ID</th><th>Name</th><th>Details</th><th>Subjects</th><th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for r in records %}
-        <tr>
-          <td>{{ r.id }}</td>
-          <td><strong>{{ r.name }}</strong></td>
-          <td class="small text-muted">
-            {% if r.department %}{{ r.department }}{% endif %}
-            {% if r.semester %} ({{ r.semester }}){% endif %}
-            {% if r.email %}<br/>{{ r.email }}{% endif %}
-            {% if not r.department and not r.semester and not r.email %}–{% endif %}
-          </td>
-          <td>
-            {% for s in r.subjects %}
-              <span class="badge bg-primary bg-opacity-10 text-primary me-1">{{ s }}</span>
-            {% endfor %}
-          </td>
-          <td>
-            <a href="/students/{{ r.id }}" class="btn btn-sm btn-outline-primary" title="View"><i class="bi bi-eye"></i></a>
-            <a href="/students/{{ r.id }}/edit" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
-            <form action="/students/{{ r.id }}/delete" method="post" class="d-inline"
-                  onsubmit="return confirm('Delete student {{ r.id }}?')">
-              <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
-            </form>
-          </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="5" class="text-center text-muted py-4">
-          No students found. <a href="/students/add">Add one</a>.
-        </td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Details</th>
+            <th>Subjects</th>
+            <th>ANN Risk Alert</th>
+            <th>Interventions</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td><code>{{ r.id }}</code></td>
+            <td><strong>{{ r.name }}</strong></td>
+            <td class="small text-muted">
+              {% if r.department %}{{ r.department }}{% endif %}
+              {% if r.semester %} ({{ r.semester }}){% endif %}
+              {% if r.email %}<br/>{{ r.email }}{% endif %}
+              {% if not r.department and not r.semester and not r.email %}–{% endif %}
+            </td>
+            <td>
+              {% for s in r.subjects %}
+                <span class="badge bg-primary bg-opacity-10 text-primary me-1">{{ s }}</span>
+              {% endfor %}
+            </td>
+            <td>
+              <span class="badge {% if r.risk_level=='High' %}bg-danger{% elif r.risk_level=='Medium' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                {% if r.risk_level=='High' %}<i class="bi bi-exclamation-triangle-fill me-1"></i>{% endif %}
+                {{ r.risk_level }} Risk ({{ r.risk_prob }}%)
+              </span>
+              {% if r.low_attendance %}
+                <div class="mt-1"><span class="badge bg-warning text-dark">Low Attendance</span></div>
+              {% endif %}
+            </td>
+            <td class="small">
+              {% if r.intervention_count > 0 %}
+                <span class="badge bg-info bg-opacity-10 text-primary">{{ r.intervention_count }} logged ({{ r.intervention_status }})</span>
+              {% else %}
+                <span class="text-muted">None</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="/students/{{ r.id }}" class="btn btn-sm btn-outline-primary" title="View & Interventions"><i class="bi bi-eye"></i></a>
+                <a href="/students/{{ r.id }}/edit" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                <a href="/api/reports/student/{{ r.id }}/pdf" class="btn btn-sm btn-outline-danger" title="Download PDF Report"><i class="bi bi-file-earmark-pdf"></i></a>
+                <form action="/students/{{ r.id }}/delete" method="post" class="d-inline"
+                      onsubmit="return confirm('Delete student {{ r.id }}?')">
+                  <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">
+            No students found matching your filter. <a href="/students/add">Add one</a>.
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
-<!-- CSV Upload Modal -->
+<!-- Bulk CSV / Excel Upload Modal -->
 <div class="modal fade" id="uploadModal" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Upload Student CSV</h5>
+        <h5 class="modal-title fw-bold"><i class="bi bi-upload me-2 text-primary"></i>Bulk Cohort Upload (.csv / .xlsx)</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form action="/students/upload" method="post" enctype="multipart/form-data">
         <div class="modal-body">
-          <p class="text-muted small">Required columns: Student_ID, Student_Name, Subject, Attendance, Quiz_Marks, Quiz_Max, Assignment_Marks, Assignment_Max, Previous_Exam_Marks, Previous_Exam_Max, Midterm_Marks, Midterm_Max, Assignments_Completed, Final_Exam_Marks, Final_Exam_Max</p>
-          <input type="file" name="csv_file" accept=".csv" class="form-control" required/>
+          <p class="text-muted small mb-2">
+            <strong>Required columns (validated against <code>students.csv</code>):</strong><br/>
+            <code>Student_ID</code>, <code>Student_Name</code>, <code>Subject</code>, <code>Attendance</code>,
+            <code>Quiz_Marks</code>, <code>Quiz_Max</code>, <code>Assignment_Marks</code>, <code>Assignment_Max</code>,
+            <code>Previous_Exam_Marks</code>, <code>Previous_Exam_Max</code>, <code>Midterm_Marks</code>, <code>Midterm_Max</code>,
+            <code>Assignments_Completed</code>, <code>Final_Exam_Marks</code>, <code>Final_Exam_Max</code>.
+          </p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Select CSV or Excel (.xlsx) File</label>
+            <input type="file" name="csv_file" accept=".csv,.xlsx" class="form-control" required/>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Duplicate Roll Number Handling (<code>Student_ID</code>)</label>
+            <select name="duplicate_mode" class="form-select">
+              <option value="skip" selected>Skip duplicate Roll Numbers (keep existing records)</option>
+              <option value="update">Update existing Roll Numbers with uploaded rows</option>
+            </select>
+          </div>
+          <div class="alert alert-info small mb-0 mt-3">
+            <i class="bi bi-cpu me-1"></i>Uploaded cohorts automatically run through batch ANN prediction to flag At-Risk students immediately.
+          </div>
         </div>
         <div class="modal-footer">
-          <button type="submit" class="btn btn-primary">Upload</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-upload me-1"></i>Upload &amp; Run Batch Predictions</button>
         </div>
       </form>
     </div>
@@ -94,5 +164,3 @@
 </div>
 
 {% endblock %}
-
-{% block extra_js %}{% endblock %}

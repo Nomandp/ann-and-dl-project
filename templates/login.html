@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In – StuAi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="d-flex align-items-center justify-content-center min-vh-100" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);">
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="text-center text-white mb-4">
+        <div class="brand-badge text-white mx-auto mb-3" style="width:52px;height:52px;border-radius:14px;">
+          <i class="bi bi-stars fs-3"></i>
+        </div>
+        <h3 class="fw-bold mb-1">Dawood University – StuAi</h3>
+        <p class="text-white-50 small mb-0">ANN AI-Based Student Performance &amp; Early Warning System</p>
+      </div>
+
+      <div class="card border-0 shadow-lg">
+        <div class="card-body p-4">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for cat, msg in messages %}
+                <div class="alert alert-{{ cat }} alert-dismissible fade show rounded-3 border-0 small" role="alert">
+                  {{ msg }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <!-- Role Switcher -->
+          <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3" role="tablist">
+            <li class="nav-item">
+              <button type="button" class="nav-link {% if mode != 'admin' %}active{% endif %} fw-semibold" id="tabStudent" onclick="setLoginMode('student')">
+                <i class="bi bi-mortarboard me-1"></i>Student Login
+              </button>
+            </li>
+            <li class="nav-item">
+              <button type="button" class="nav-link {% if mode == 'admin' %}active{% endif %} fw-semibold" id="tabAdmin" onclick="setLoginMode('admin')">
+                <i class="bi bi-shield-lock me-1"></i>Admin / Advisor
+              </button>
+            </li>
+          </ul>
+
+          <form method="post" action="/login">
+            <input type="hidden" name="login_role" id="loginRoleInput" value="{{ 'admin' if mode == 'admin' else 'student' }}"/>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small" id="identifierLabel">
+                {% if mode == 'admin' %}Admin Username{% else %}Student Roll Number (Student_ID){% endif %}
+              </label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi" id="identifierIcon"></i></span>
+                <input type="text" name="identifier" id="identifierInput" class="form-control"
+                       value="{{ prefill_roll or '' }}"
+                       placeholder="{% if mode == 'admin' %}Enter admin username{% else %}e.g. 24F-AI-001{% endif %}" required/>
+              </div>
+              <div class="form-text small" id="identifierHelp">
+                {% if mode == 'admin' %}
+                  Sign in with your administrator credentials.
+                {% else %}
+                  Validated directly against Roll Numbers (<code>Student_ID</code>) in <code>students.csv</code>.
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Password</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
+                <input type="password" name="password" class="form-control" placeholder="Enter your password" required/>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 mt-2">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+            </button>
+          </form>
+
+          <hr class="my-4"/>
+
+          <div class="text-center small" id="studentRegisterHint">
+            First time logging in as a student?
+            <a href="/register" class="fw-semibold text-decoration-none">Verify Roll Number &amp; Set Password →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function setLoginMode(mode) {
+  document.getElementById('loginRoleInput').value = mode;
+  document.getElementById('tabStudent').classList.toggle('active', mode === 'student');
+  document.getElementById('tabAdmin').classList.toggle('active', mode === 'admin');
+  const label = document.getElementById('identifierLabel');
+  const input = document.getElementById('identifierInput');
+  const help  = document.getElementById('identifierHelp');
+  const icon  = document.getElementById('identifierIcon');
+  const reg   = document.getElementById('studentRegisterHint');
+
+  if (mode === 'admin') {
+    label.textContent = 'Admin Username';
+    input.placeholder = 'Enter admin username (e.g. admin)';
+    help.innerHTML = 'Sign in with your administrator credentials.';
+    icon.className = 'bi bi-person-gear';
+    reg.style.display = 'none';
+  } else {
+    label.textContent = 'Student Roll Number (Student_ID)';
+    input.placeholder = 'e.g. 24F-AI-001';
+    help.innerHTML = 'Validated directly against Roll Numbers (<code>Student_ID</code>) in <code>students.csv</code>.';
+    icon.className = 'bi bi-person-badge';
+    reg.style.display = 'block';
+  }
+}
+setLoginMode('{{ "admin" if mode == "admin" else "student" }}');
+</script>
+</body>
+</html>

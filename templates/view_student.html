@@ -1,49 +1,208 @@
 {% extends "base.html" %}
-{% block title %}{{ name }} – Student AI{% endblock %}
-{% block page_title %}Student: {{ name }}{% endblock %}
+{% block title %}{{ name }} – StuAi{% endblock %}
+{% block page_title %}Student Profile &amp; Intervention Log{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
-    <h5 class="mb-0 fw-bold"><i class="bi bi-person-badge me-2 text-primary"></i>{{ name }} <small class="text-muted">(ID: {{ sid }})</small></h5>
+    <h5 class="mb-0 fw-bold">
+      <i class="bi bi-person-badge me-2 text-primary"></i>{{ name }}
+      <span class="badge bg-primary bg-opacity-10 text-primary ms-1">Roll No: {{ sid }}</span>
+    </h5>
     <div class="small text-muted mt-1">
+      <span class="me-3"><i class="bi bi-mortarboard me-1"></i>{{ university_name }}</span>
       {% if details.department %}<span class="me-3"><i class="bi bi-building me-1"></i>{{ details.department }}</span>{% endif %}
       {% if details.semester %}<span class="me-3"><i class="bi bi-calendar3 me-1"></i>Semester: {{ details.semester }}</span>{% endif %}
       {% if details.email %}<span class="me-3"><i class="bi bi-envelope me-1"></i>{{ details.email }}</span>{% endif %}
       {% if details.phone %}<span><i class="bi bi-telephone me-1"></i>{{ details.phone }}</span>{% endif %}
     </div>
   </div>
-  <div class="d-flex gap-2">
-    <a href="/students/{{ sid }}/edit" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit Details</a>
-    <a href="/students" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="/api/reports/student/{{ sid }}/pdf" class="btn btn-outline-danger btn-sm">
+      <i class="bi bi-file-earmark-pdf me-1"></i>Early Warning PDF
+    </a>
+    {% if current_user.is_admin %}
+      <a href="/students/{{ sid }}/edit" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit Details</a>
+      <a href="/students" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    {% else %}
+      <a href="/student/portal" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>My Portal</a>
+    {% endif %}
   </div>
 </div>
 
-<div class="row g-3">
-  {% for s in subjects %}
-  <div class="col-md-6">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-primary text-white">
+<!-- ── Subject Records + ANN Risk + Top 3 XAI Drivers ──────────── -->
+<div class="row g-3 mb-4">
+  {% for item in subjects_enriched %}
+  {% set s = item.raw %}
+  {% set p = item.prediction %}
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
         <strong>{{ s.Subject }}</strong>
+        {% if p and p.success %}
+          <span class="badge {% if p.risk.level=='Low' %}bg-success{% elif p.risk.level=='Medium' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+            {{ p.risk.level }} Risk ({{ p.risk.risk_probability }}%)
+          </span>
+        {% endif %}
       </div>
       <div class="card-body">
-        <table class="table table-sm mb-0">
-          <tr><td class="text-muted">Attendance</td><td><strong>{{ s.Attendance }}%</strong></td></tr>
+        <table class="table table-sm mb-3">
+          <tr><td class="text-muted">Attendance</td><td><strong class="{% if s.Attendance|float < settings.att_threshold %}text-danger{% endif %}">{{ s.Attendance }}%</strong></td></tr>
           <tr><td class="text-muted">Quiz</td><td>{{ s.Quiz_Marks }} / {{ s.Quiz_Max }}</td></tr>
           <tr><td class="text-muted">Assignment</td><td>{{ s.Assignment_Marks }} / {{ s.Assignment_Max }}</td></tr>
           <tr><td class="text-muted">Previous Exam</td><td>{{ s.Previous_Exam_Marks }} / {{ s.Previous_Exam_Max }}</td></tr>
           <tr><td class="text-muted">Midterm</td><td>{{ s.Midterm_Marks }} / {{ s.Midterm_Max }}</td></tr>
           <tr><td class="text-muted">Assignments Completed</td><td>{{ s.Assignments_Completed }}/10</td></tr>
-          <tr><td class="text-muted">Final Exam</td><td><strong>{{ s.Final_Exam_Marks }} / {{ s.Final_Exam_Max }}</strong></td></tr>
+          <tr><td class="text-muted">Recorded Final Exam</td><td><strong>{{ s.Final_Exam_Marks }} / {{ s.Final_Exam_Max }}</strong></td></tr>
         </table>
-        <div class="mt-2">
+
+        {% if p and p.success %}
+        <div class="p-2 px-3 rounded-3 bg-light border mb-3 small">
+          <div class="d-flex justify-content-between">
+            <span>ANN Predicted Final: <strong>{{ p.predicted_final_marks }}/{{ p.final_exam_max }} ({{ p.predicted_final_pct }}%)</strong></span>
+            <span>Expected Total: <strong>{{ p.expected_total_pct }}% ({{ p.grade }})</strong></span>
+          </div>
+        </div>
+
+        <h6 class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-cpu me-1 text-primary"></i>Top 3 Explainable AI Drivers</h6>
+        <ul class="list-group list-group-flush small mb-3">
+          {% for drv in p.xai_drivers %}
+          <li class="list-group-item px-0 d-flex align-items-start gap-2">
+            <span class="badge {% if drv.direction=='positive' %}bg-success bg-opacity-10 text-success{% else %}bg-danger bg-opacity-10 text-danger{% endif %} mt-1">
+              {% if drv.impact >= 0 %}+{% endif %}{{ drv.impact }} pts
+            </span>
+            <span>{{ drv.explanation }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if current_user.is_admin %}
+        <div>
           <a href="/prediction?sid={{ sid }}&subject={{ s.Subject }}" class="btn btn-sm btn-primary">
-            <i class="bi bi-graph-up-arrow me-1"></i>Predict Performance
+            <i class="bi bi-graph-up-arrow me-1"></i>Open in Predictor &amp; Simulator
           </a>
         </div>
+        {% endif %}
       </div>
     </div>
   </div>
   {% endfor %}
+</div>
+
+<!-- ── Advisor Intervention & Counseling Logs ───────────────────── -->
+<div class="row g-3">
+  {% if current_user.is_admin %}
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-journal-plus me-2 text-primary"></i>Log Advisor Intervention
+      </div>
+      <div class="card-body">
+        <form method="post" action="/students/{{ sid }}/interventions">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Date</label>
+              <input type="date" name="intervention_date" class="form-control form-control-sm" value="{{ today_date }}" required/>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Subject</label>
+              <select name="subject" class="form-select form-select-sm">
+                <option value="">All / General</option>
+                {% for s in subjects %}
+                <option value="{{ s.Subject }}">{{ s.Subject }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <label class="form-label small fw-semibold">Action Taken <span class="text-danger">*</span></label>
+              <select name="action_taken" class="form-select form-select-sm" required>
+                <option value="1-on-1 Academic Counseling">1-on-1 Academic Counseling</option>
+                <option value="Attendance Warning Issued">Attendance Warning Issued</option>
+                <option value="Study & Remedial Plan Assigned">Study &amp; Remedial Plan Assigned</option>
+                <option value="Peer Tutoring Referral">Peer Tutoring Referral</option>
+                <option value="Parent / Guardian Notification">Parent / Guardian Notification</option>
+              </select>
+            </div>
+            <div class="col-5">
+              <label class="form-label small fw-semibold">Follow-up Status</label>
+              <select name="follow_up_status" class="form-select form-select-sm" required>
+                <option value="Pending">Pending</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Advisor Note <span class="text-danger">*</span></label>
+            <textarea name="advisor_note" class="form-control form-control-sm" rows="3" placeholder="Document risk factors discussed, student commitments, and next check-in…" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">
+            <i class="bi bi-check2-circle me-1"></i>Save Intervention Log
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{% if current_user.is_admin %}col-lg-7{% else %}col-12{% endif %}">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-2 text-primary"></i>Intervention History ({{ interventions|length }})</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Action &amp; Note</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for iv in interventions %}
+              <tr>
+                <td class="small text-nowrap">
+                  <strong>{{ iv.intervention_date }}</strong>
+                  <div class="text-muted">{{ iv.subject or 'General' }}</div>
+                </td>
+                <td class="small">
+                  <div class="fw-semibold">{{ iv.action_taken }}</div>
+                  <div class="text-muted">{{ iv.advisor_note }}</div>
+                  <div class="text-muted fst-italic" style="font-size:0.75rem;">By {{ iv.advisor_name }}</div>
+                </td>
+                <td>
+                  {% if current_user.is_admin %}
+                  <form method="post" action="/interventions/{{ iv.id }}/status" class="d-flex gap-1">
+                    <input type="hidden" name="student_id" value="{{ sid }}"/>
+                    <select name="follow_up_status" class="form-select form-select-sm" onchange="this.form.submit()">
+                      {% for st in ['Pending', 'Scheduled', 'In Progress', 'Resolved'] %}
+                      <option value="{{ st }}" {% if iv.follow_up_status==st %}selected{% endif %}>{{ st }}</option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                  {% else %}
+                    <span class="badge {% if iv.follow_up_status=='Resolved' %}bg-success{% elif iv.follow_up_status=='In Progress' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                      {{ iv.follow_up_status }}
+                    </span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-center text-muted py-4">No counseling or intervention logs recorded yet for Roll No {{ sid }}.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

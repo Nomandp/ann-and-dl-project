@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}My Student Portal – StuAi{% endblock %}
+{% block page_title %}Student Academic Portal{% endblock %}
+
+{% block content %}
+{% if not profile %}
+  <div class="alert alert-warning">No academic record found for your Roll Number.</div>
+{% else %}
+
+<!-- ── Profile Banner ─────────────────────────────────────────── -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2">
+        <h4 class="fw-bold mb-0">{{ profile.name }}</h4>
+        <span class="badge bg-primary bg-opacity-10 text-primary">Roll No: {{ profile.student_id }}</span>
+      </div>
+      <div class="small text-muted mt-1">
+        <span class="me-3"><i class="bi bi-mortarboard me-1"></i>{{ university_name }}</span>
+        {% if profile.department %}<span class="me-3"><i class="bi bi-building me-1"></i>{{ profile.department }}</span>{% endif %}
+        {% if profile.semester %}<span class="me-3"><i class="bi bi-calendar3 me-1"></i>Semester: {{ profile.semester }}</span>{% endif %}
+        {% if profile.email %}<span class="me-3"><i class="bi bi-envelope me-1"></i>{{ profile.email }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/api/reports/student/{{ profile.student_id }}/pdf" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Download My Report PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Subject Performance, ANN Prediction & XAI Drivers ─────── -->
+<div class="row g-3 mb-4">
+  {% for item in subject_results %}
+  {% set raw = item.raw %}
+  {% set p = item.prediction %}
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-book me-2"></i>{{ raw.Subject }}</strong>
+        {% if p and p.success %}
+          <span class="badge {% if p.risk.level=='Low' %}bg-success{% elif p.risk.level=='Medium' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+            {{ p.risk.level }} Risk ({{ p.risk.risk_probability }}%)
+          </span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-4">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="small text-muted">Attendance</div>
+              <div class="fw-bold fs-5 {% if raw.Attendance|float < settings.att_threshold %}text-danger{% endif %}">{{ raw.Attendance }}%</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="small text-muted">Midterm</div>
+              <div class="fw-bold fs-5">{{ raw.Midterm_Marks }}/{{ raw.Midterm_Max }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="small text-muted">Assignments</div>
+              <div class="fw-bold fs-5">{{ raw.Assignments_Completed }}/10</div>
+            </div>
+          </div>
+        </div>
+
+        {% if p and p.success %}
+        <div class="p-3 rounded-3 mb-3 border {% if p.risk.level=='High' %}border-danger bg-danger bg-opacity-10{% elif p.risk.level=='Medium' %}border-warning bg-warning bg-opacity-10{% else %}border-success bg-success bg-opacity-10{% endif %}">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <div class="small text-muted">ANN Predicted Final</div>
+              <div class="fw-bold fs-4">{{ p.predicted_final_marks }} / {{ p.final_exam_max }} <span class="fs-6 text-muted">({{ p.predicted_final_pct }}%)</span></div>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted">Expected Total &amp; Grade</div>
+              <div class="fw-bold fs-5">{{ p.expected_total_pct }}% &middot; <span class="badge bg-primary">{{ p.grade }}</span></div>
+            </div>
+          </div>
+          {% if p.risk.low_attendance_flag %}
+            <div class="mt-2 small text-danger fw-semibold">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>Attendance is below the {{ settings.att_threshold }}% institutional threshold.
+            </div>
+          {% endif %}
+        </div>
+
+        <h6 class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-cpu me-1 text-primary"></i>Top 3 Personalized AI Drivers</h6>
+        <ul class="list-group list-group-flush small mb-3">
+          {% for drv in p.xai_drivers %}
+          <li class="list-group-item px-0 d-flex align-items-start gap-2">
+            <span class="badge {% if drv.direction=='positive' %}bg-success bg-opacity-10 text-success{% else %}bg-danger bg-opacity-10 text-danger{% endif %} mt-1">
+              {% if drv.impact >= 0 %}+{% endif %}{{ drv.impact }} pts
+            </span>
+            <span>{{ drv.explanation }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <h6 class="small fw-bold text-uppercase text-muted mb-1"><i class="bi bi-lightbulb me-1 text-warning"></i>Recommended Focus</h6>
+        <ul class="small text-muted mb-0">
+          {% for area in p.improvement_areas %}
+          <li>{{ area }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── Interactive What-If Performance Simulator ───────────────── -->
+{% if trained and subject_results %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-bold"><i class="bi bi-sliders2 me-2 text-primary"></i>Interactive "What-If" Improvement Simulator</span>
+    <div class="d-flex align-items-center gap-2">
+      <select id="simSubjectSelect" class="form-select form-select-sm" style="width:auto;" onchange="loadSimBaseline()">
+        {% for item in subject_results %}
+        <option value="{{ loop.index0 }}">{{ item.raw.Subject }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetSim()">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset to Current
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-3">Adjust the sliders below to explore how improving attendance, quizzes, assignments, or midterm scores changes your ANN prediction and risk probability without modifying your official record.</p>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold">
+            <span>Attendance %</span><span id="lbl_att" class="text-primary">80%</span>
+          </div>
+          <input type="range" id="sim_att" class="form-range" min="0" max="100" step="1" oninput="scheduleSimulate()"/>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold">
+            <span>Quiz Marks</span><span id="lbl_quiz" class="text-primary">0</span>
+          </div>
+          <input type="range" id="sim_quiz" class="form-range" min="0" max="20" step="0.5" oninput="scheduleSimulate()"/>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold">
+            <span>Assignment Marks</span><span id="lbl_assign" class="text-primary">0</span>
+          </div>
+          <input type="range" id="sim_assign" class="form-range" min="0" max="20" step="0.5" oninput="scheduleSimulate()"/>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold">
+            <span>Previous Exam Marks</span><span id="lbl_prev" class="text-primary">0</span>
+          </div>
+          <input type="range" id="sim_prev" class="form-range" min="0" max="100" step="1" oninput="scheduleSimulate()"/>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold">
+            <span>Midterm Marks</span><span id="lbl_mid" class="text-primary">0</span>
+          </div>
+          <input type="range" id="sim_mid" class="form-range" min="0" max="50" step="0.5" oninput="scheduleSimulate()"/>
+        </div>
+        <div class="mb-0">
+          <div class="d-flex justify-content-between small fw-semibold">
+            <span>Assignments Completed (0-10)</span><span id="lbl_comp" class="text-primary">0</span>
+          </div>
+          <input type="range" id="sim_comp" class="form-range" min="0" max="10" step="1" oninput="scheduleSimulate()"/>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="p-3 rounded-3 bg-light border h-100">
+          <div class="row text-center g-2 mb-3">
+            <div class="col-4">
+              <div class="bg-white rounded-3 p-2 shadow-sm">
+                <div class="small text-muted">Simulated Final</div>
+                <div class="fs-4 fw-bold text-primary" id="simOutFinal">-</div>
+                <div class="small" id="simDeltaFinal"></div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-white rounded-3 p-2 shadow-sm">
+                <div class="small text-muted">Expected Total</div>
+                <div class="fs-4 fw-bold text-success" id="simOutTotal">-</div>
+                <div class="small text-muted" id="simOutGrade">-</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-white rounded-3 p-2 shadow-sm">
+                <div class="small text-muted">Risk Level</div>
+                <div class="fs-5 fw-bold" id="simOutRisk">-</div>
+                <div class="small text-muted" id="simOutProb">-</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold">Simulated Risk Probability</span>
+              <span id="simProbText" class="fw-bold">0%</span>
+            </div>
+            <div class="progress" style="height:10px;">
+              <div id="simProbBar" class="progress-bar" role="progressbar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <h6 class="small fw-bold text-uppercase text-muted mb-2">Live Simulated AI Drivers</h6>
+          <ul class="list-group list-group-flush small bg-transparent" id="simDriversList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Advisor Counseling / Intervention Notes ───────────────── -->
+{% if interventions %}
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white fw-semibold">
+    <i class="bi bi-journal-check me-2 text-primary"></i>Advisor Support &amp; Counseling Logs
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Date</th><th>Subject</th><th>Action Taken</th><th>Note</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for iv in interventions %}
+        <tr>
+          <td>{{ iv.intervention_date }}</td>
+          <td>{{ iv.subject or 'General' }}</td>
+          <td><strong>{{ iv.action_taken }}</strong></td>
+          <td>{{ iv.advisor_note }}</td>
+          <td>
+            <span class="badge {% if iv.follow_up_status=='Resolved' %}bg-success{% elif iv.follow_up_status=='In Progress' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+              {{ iv.follow_up_status }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if trained and subject_results %}
+<script>
+const SIM_DATA = {{ subject_results|tojson }};
+let simTimer = null;
+let currentBaseline = null;
+
+function loadSimBaseline() {
+  const idx = parseInt(document.getElementById('simSubjectSelect').value || '0', 10);
+  const item = SIM_DATA[idx];
+  if (!item) return;
+  const raw = item.raw;
+  currentBaseline = item.prediction;
+
+  const setRange = (id, min, max, val) => {
+    const el = document.getElementById(id);
+    el.min = min;
+    el.max = max;
+    el.value = val;
+  };
+
+  setRange('sim_att', 0, 100, raw.Attendance);
+  setRange('sim_quiz', 0, raw.Quiz_Max || 20, raw.Quiz_Marks);
+  setRange('sim_assign', 0, raw.Assignment_Max || 20, raw.Assignment_Marks);
+  setRange('sim_prev', 0, raw.Previous_Exam_Max || 100, raw.Previous_Exam_Marks);
+  setRange('sim_mid', 0, raw.Midterm_Max || 50, raw.Midterm_Marks);
+  setRange('sim_comp', 0, 10, raw.Assignments_Completed);
+
+  updateSimLabels();
+  runSimulate();
+}
+
+function resetSim() {
+  loadSimBaseline();
+}
+
+function updateSimLabels() {
+  const idx = parseInt(document.getElementById('simSubjectSelect').value || '0', 10);
+  const raw = SIM_DATA[idx].raw;
+  document.getElementById('lbl_att').textContent = document.getElementById('sim_att').value + '%';
+  document.getElementById('lbl_quiz').textContent = document.getElementById('sim_quiz').value + ' / ' + (raw.Quiz_Max || 20);
+  document.getElementById('lbl_assign').textContent = document.getElementById('sim_assign').value + ' / ' + (raw.Assignment_Max || 20);
+  document.getElementById('lbl_prev').textContent = document.getElementById('sim_prev').value + ' / ' + (raw.Previous_Exam_Max || 100);
+  document.getElementById('lbl_mid').textContent = document.getElementById('sim_mid').value + ' / ' + (raw.Midterm_Max || 50);
+  document.getElementById('lbl_comp').textContent = document.getElementById('sim_comp').value + ' / 10';
+}
+
+function scheduleSimulate() {
+  updateSimLabels();
+  clearTimeout(simTimer);
+  simTimer = setTimeout(runSimulate, 150);
+}
+
+function runSimulate() {
+  const idx = parseInt(document.getElementById('simSubjectSelect').value || '0', 10);
+  const raw = SIM_DATA[idx].raw;
+  const payload = {
+    subject: raw.Subject,
+    attendance: parseFloat(document.getElementById('sim_att').value),
+    quiz_marks: parseFloat(document.getElementById('sim_quiz').value),
+    quiz_max: parseFloat(raw.Quiz_Max || 20),
+    assignment_marks: parseFloat(document.getElementById('sim_assign').value),
+    assignment_max: parseFloat(raw.Assignment_Max || 20),
+    previous_exam_marks: parseFloat(document.getElementById('sim_prev').value),
+    previous_exam_max: parseFloat(raw.Previous_Exam_Max || 100),
+    midterm_marks: parseFloat(document.getElementById('sim_mid').value),
+    midterm_max: parseFloat(raw.Midterm_Max || 50),
+    assignments_completed: parseInt(document.getElementById('sim_comp').value, 10),
+    final_exam_max: parseFloat(raw.Final_Exam_Max || 100),
+    baseline_final_pct: currentBaseline ? currentBaseline.predicted_final_pct : null,
+    baseline_expected_pct: currentBaseline ? currentBaseline.expected_total_pct : null
+  };
+
+  fetch('/api/simulate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (!d.success) return;
+    document.getElementById('simOutFinal').textContent = d.predicted_final_pct + '%';
+    document.getElementById('simOutTotal').textContent = d.expected_total_pct + '%';
+    document.getElementById('simOutGrade').textContent = 'Grade ' + d.grade + ' (' + d.category + ')';
+
+    const deltaEl = document.getElementById('simDeltaFinal');
+    if (d.delta_final_pct !== undefined) {
+      const sign = d.delta_final_pct >= 0 ? '+' : '';
+      deltaEl.className = 'small fw-semibold ' + (d.delta_final_pct >= 0 ? 'text-success' : 'text-danger');
+      deltaEl.textContent = `${sign}${d.delta_final_pct}% vs current`;
+    } else {
+      deltaEl.textContent = '';
+    }
+
+    const rEl = document.getElementById('simOutRisk');
+    const colorMap = {Low: 'text-success', Medium: 'text-warning', High: 'text-danger'};
+    const barMap = {Low: 'bg-success', Medium: 'bg-warning', High: 'bg-danger'};
+    rEl.className = 'fs-5 fw-bold ' + (colorMap[d.risk.level] || '');
+    rEl.textContent = d.risk.level;
+    document.getElementById('simOutProb').textContent = d.risk.risk_probability + '% risk';
+
+    document.getElementById('simProbText').textContent = d.risk.risk_probability + '%';
+    const bar = document.getElementById('simProbBar');
+    bar.style.width = d.risk.risk_probability + '%';
+    bar.className = 'progress-bar ' + (barMap[d.risk.level] || 'bg-primary');
+
+    document.getElementById('simDriversList').innerHTML = (d.xai_drivers || []).map(drv => `
+      <li class="list-group-item px-0 bg-transparent d-flex align-items-start gap-2">
+        <span class="badge ${drv.direction === 'positive' ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger'}">
+          ${drv.impact >= 0 ? '+' : ''}${drv.impact}
+        </span>
+        <span>${drv.explanation}</span>
+      </li>
+    `).join('');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', loadSimBaseline);
+</script>
+{% endif %}
+{% endblock %}

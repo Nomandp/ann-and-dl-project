@@ -1,28 +1,62 @@
 {% extends "base.html" %}
-{% block title %}Reports – Student AI{% endblock %}
-{% block page_title %}Reports & Export{% endblock %}
+{% block title %}Reports – StuAi{% endblock %}
+{% block page_title %}Reports &amp; Export{% endblock %}
 
 {% block content %}
 <div class="row g-3">
   <div class="col-md-6">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-file-earmark-spreadsheet me-2 text-success"></i>CSV Report
+        <i class="bi bi-file-earmark-spreadsheet me-2 text-success"></i>Filtered Cohort CSV Export
       </div>
       <div class="card-body">
-        <p class="text-muted">Export the full student dataset as a CSV file (all columns).</p>
-        <a href="/api/reports/csv" class="btn btn-success"><i class="bi bi-download me-1"></i>Download CSV</a>
+        <p class="text-muted small">Export student records enriched with ANN predictions, grades, and risk probabilities.</p>
+        <form action="/api/reports/csv" method="get" class="d-flex gap-2">
+          <select name="risk" class="form-select form-select-sm">
+            <option value="all">All Students ({{ students|length }})</option>
+            <option value="high">High-Risk Only ({{ risk_counts.High }})</option>
+            <option value="medium">Medium-Risk Only ({{ risk_counts.Medium }})</option>
+            <option value="at_risk">High &amp; Medium Risk ({{ risk_counts.High + risk_counts.Medium }})</option>
+            <option value="low">Low-Risk Only ({{ risk_counts.Low }})</option>
+          </select>
+          <button type="submit" class="btn btn-success btn-sm text-nowrap">
+            <i class="bi bi-download me-1"></i>Download CSV
+          </button>
+        </form>
       </div>
     </div>
   </div>
+
   <div class="col-md-6">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF Report
+        <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>Filtered Cohort &amp; Individual PDF Reports
       </div>
       <div class="card-body">
-        <p class="text-muted">Export a formatted PDF containing model evaluation and student summary.</p>
-        <a href="/api/reports/pdf" class="btn btn-danger"><i class="bi bi-download me-1"></i>Download PDF</a>
+        <p class="text-muted small">Generate a formatted cohort PDF with ANN evaluation metrics or a single student Early Warning summary.</p>
+        <form action="/api/reports/pdf" method="get" class="d-flex gap-2 mb-2">
+          <select name="risk" class="form-select form-select-sm">
+            <option value="all">Cohort PDF – All Students</option>
+            <option value="high">Cohort PDF – High-Risk Only</option>
+            <option value="medium">Cohort PDF – Medium-Risk Only</option>
+            <option value="at_risk">Cohort PDF – High &amp; Medium Risk</option>
+          </select>
+          <button type="submit" class="btn btn-danger btn-sm text-nowrap">
+            <i class="bi bi-download me-1"></i>Cohort PDF
+          </button>
+        </form>
+        {% if students %}
+        <div class="d-flex gap-2">
+          <select id="studentPdfSelect" class="form-select form-select-sm">
+            {% for s in students %}
+            <option value="{{ s.id }}">{{ s.id }} – {{ s.name }} ({{ s.risk_level }} Risk)</option>
+            {% endfor %}
+          </select>
+          <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" onclick="downloadStudentPdf()">
+            <i class="bi bi-person-lines-fill me-1"></i>Student PDF
+          </button>
+        </div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -52,7 +86,7 @@
             </table>
           </div>
         </div>
-        <div class="alert alert-info mt-2 small">
+        <div class="alert alert-info mt-2 small mb-0">
           <strong>Trained:</strong> {{ metrics.trained_at }} |
           <strong>Train samples:</strong> {{ metrics.train_samples }} |
           <strong>Test samples:</strong> {{ metrics.test_samples }} |
@@ -73,27 +107,45 @@
         <i class="bi bi-people me-2 text-primary"></i>Students ({{ students|length }})
       </div>
       <div class="card-body p-0">
-        <table class="table table-hover mb-0">
-          <thead class="table-primary">
-            <tr><th>ID</th><th>Name</th><th>Actions</th></tr>
-          </thead>
-          <tbody>
-            {% for s in students %}
-            <tr>
-              <td>{{ s.id }}</td>
-              <td>{{ s.name }}</td>
-              <td>
-                <a href="/students/{{ s.id }}" class="btn btn-sm btn-outline-primary">View</a>
-                <a href="/prediction?sid={{ s.id }}" class="btn btn-sm btn-outline-success">Predict</a>
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="3" class="text-center text-muted">No students yet.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr><th>Roll No</th><th>Name</th><th>Department</th><th>Risk</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {% for s in students %}
+              <tr>
+                <td><code>{{ s.id }}</code></td>
+                <td><strong>{{ s.name }}</strong></td>
+                <td class="small text-muted">{{ s.department or '–' }}</td>
+                <td>
+                  <span class="badge {% if s.risk_level=='High' %}bg-danger{% elif s.risk_level=='Medium' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                    {{ s.risk_level }} ({{ s.risk_prob }}%)
+                  </span>
+                </td>
+                <td>
+                  <a href="/students/{{ s.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                  <a href="/prediction?sid={{ s.id }}" class="btn btn-sm btn-outline-success">Predict</a>
+                  <a href="/api/reports/student/{{ s.id }}/pdf" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No students yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function downloadStudentPdf() {
+  const sid = document.getElementById('studentPdfSelect').value;
+  if (sid) window.location.href = `/api/reports/student/${encodeURIComponent(sid)}/pdf`;
+}
+</script>
 {% endblock %}
